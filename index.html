@@ -1069,6 +1069,9 @@ window.__wbProCheck=async()=>{const c=$('#proCard');if(!window.__wbPro)return;le
   c.hidden=false;c.innerHTML='<b>Unlock AI Coach Pro · $10/month</b><ul style="margin:6px 0 8px;padding-left:18px;font-size:14px"><li>A coach that knows your goals, workouts, food and sleep</li><li>Daily plans, meal ideas and custom mantras</li><li>Up to 30 messages a day. Cancel anytime.</li></ul>'+(p.pay?'<a class="btn" href="'+p.pay+'" target="_blank" rel="noopener">Upgrade for $10/month</a>':'<span class="note">Upgrades open soon.</span>')};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!$('#coachSheet').hidden)window.__wbProCheck()});
 
+/* ================= PRO WELCOME ================= */
+try{if(new URLSearchParams(location.search).get('pro')==='welcome'){history.replaceState(null,'',location.pathname);setTimeout(()=>{openCoach();const c=$('#proCard');c.hidden=false;c.innerHTML='<b>Welcome to AI Coach Pro!</b> Your upgrade can take up to a minute to switch on. Ask your coach anything.';setTimeout(()=>window.__wbProCheck&&window.__wbProCheck(),20000)},600)}}catch(e){}
+
 /* ================= TABS + INIT ================= */
 const views=['home','sound','med','mind','fit','food','comm'];
 function show(v){views.forEach(x=>$('#v-'+x).hidden=x!==v);document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});save('tab',v);window.scrollTo(0,0)}

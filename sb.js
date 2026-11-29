@@ -4,8 +4,8 @@
   const SB_URL = 'https://ifouqcxjqzlgqccoxzog.supabase.co';
   const SB_KEY = 'sb_publishable_Sx5bmRoc1r-AwHYP3J8W5w_i5LA3E5g'; // publishable key: safe to ship in the app
   // AI Coach Pro ($10/month). Fill these in once the app's Stripe account is set up.
-  const PRO_PAYMENT_LINK = '';   // Stripe Payment Link URL for the $10/month subscription
-  const PRO_PORTAL_LINK = '';    // Stripe customer portal login link (manage / cancel)
+  const PRO_PAYMENT_LINK = 'https://buy.stripe.com/4gM6oJgh3eW8egi9385EY00';   // Stripe Payment Link URL for the $10/month subscription
+  const PRO_PORTAL_LINK = 'https://billing.stripe.com/p/login/4gM6oJgh3eW8egi9385EY00';    // Stripe customer portal login link (manage / cancel)
   const PFX = 'wb2_', SKIP = new Set(['wb2_tab']);
   const lsGet = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v) } catch (e) {} };
