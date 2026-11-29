@@ -227,7 +227,7 @@ section[hidden],.hide{display:none!important}
     </div>
     <div class="card">
       <h2>AI coach</h2>
-      <p class="note" style="margin:0 0 10px">Ask anything. Your coach knows your goals, workouts, food and streak. Tap the Coach button on any screen.</p>
+      <p class="note" style="margin:0 0 10px">Your personal coach knows your goals, workouts, food, sleep and streak. AI Coach Pro is $10/month.</p>
       <button class="pri" id="openCoach" style="width:100%">Talk to my coach</button>
     </div>
   </section>
@@ -494,6 +494,7 @@ section[hidden],.hide{display:none!important}
 <button id="coachFab" aria-label="Open AI coach">Coach</button>
 <div id="coachSheet" hidden role="dialog" aria-label="AI coach">
   <div class="stat" style="align-items:center"><h2 style="margin:0">AI coach</h2><span class="row" style="gap:4px"><button class="x" id="coachFull">Full screen</button><button class="x" id="coachClose">Close</button></span></div>
+  <div id="proCard" hidden class="reward" style="margin-top:10px"></div>
   <div class="chips" id="coachQuick" style="margin-top:8px">
     <button class="chip">Plan my day</button><button class="chip">Review my week</button><button class="chip">Write me a mantra</button><button class="chip">What should I eat next?</button><button class="chip">Pick a meditation for me</button>
   </div>
@@ -808,7 +809,7 @@ async function ask(q){q=q.trim();if(!q)return;if(!sample){$('#coachNote').textCo
   const sys='You are the friendly AI wellness coach inside a well-being app (mantras, binaural beats, workouts, food tracking, goals). Use the user data below to give specific, practical advice. Keep answers under 140 words, plain text, short lines or a short list. You are not a doctor: give general wellness guidance only, never diagnose, and suggest seeing a professional for medical issues. Never recommend eating under 1500 calories a day. If it fits naturally, you may suggest ONE product from storeProductsForFocus using "supports" wording only (never claims to treat, cure or prevent). USER DATA: '+summary();
   const msgs=chat.slice(0,-1).map((m,i)=>i===0?{role:'user',content:sys+'\n\nUSER: '+m.content}:m);
   try{const r=await sample(msgs,{cache:false,onText:({text})=>{chat[chat.length-1].content=text;drawChat()}});chat[chat.length-1].content=r.text||'No answer, try again.'}
-  catch(e){chat[chat.length-1].content=e&&e.code==='rate_limited'?'The coach is busy. Try again in a minute.':e&&e.code==='setup'?'Your AI coach is almost ready. Check back soon.':e&&e.code==='limit'?'You used all of today\'s coach messages. Try again tomorrow.':e&&e.code==='not_granted'?'Sign in to use your AI coach.':'Something went wrong. Try again.';}
+  catch(e){chat[chat.length-1].content=e&&e.code==='rate_limited'?'The coach is busy. Try again in a minute.':e&&e.code==='upgrade'?'The AI coach is part of AI Coach Pro. Upgrade above to start chatting.':e&&e.code==='setup'?'Your AI coach is almost ready. Check back soon.':e&&e.code==='limit'?'You used all of today\'s coach messages. Try again tomorrow.':e&&e.code==='not_granted'?'Sign in to use your AI coach.':'Something went wrong. Try again.';}
   drawChat();$('#coachGo').disabled=false;if(chat.length>12)chat=chat.slice(-12)}
 $('#coachGo').addEventListener('click',()=>ask($('#coachIn').value));
 $('#coachIn').addEventListener('keydown',e=>{if(e.key==='Enter')ask($('#coachIn').value)});
@@ -946,7 +947,7 @@ $('#mEnd').addEventListener('click',()=>endMed(false));
 $('#uGo').addEventListener('click',()=>startMed({n:'Silent meditation',min:+$('#uMin').value,bg:$('#uBg').value,bellEvery:+$('#uBell').value,l:null}));
 
 /* ================= COACH POPUP ================= */
-function openCoach(){$('#coachSheet').hidden=false;$('#coachFab').hidden=true;setTimeout(()=>$('#coachIn').focus(),50)}
+function openCoach(){window.__wbProCheck&&window.__wbProCheck();$('#coachSheet').hidden=false;$('#coachFab').hidden=true;setTimeout(()=>$('#coachIn').focus(),50)}
 function closeCoach(){$('#coachSheet').hidden=true;$('#coachSheet').classList.remove('full');$('#coachFull').textContent='Full screen';$('#coachFab').hidden=false}
 $('#coachFab').addEventListener('click',openCoach);$('#openCoach').addEventListener('click',openCoach);$('#coachClose').addEventListener('click',closeCoach);
 $('#coachFull').addEventListener('click',()=>{const f=$('#coachSheet').classList.toggle('full');$('#coachFull').textContent=f?'Small':'Full screen'});
@@ -1060,6 +1061,13 @@ $('#meals').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   $('#aReset').addEventListener('click',async()=>{const [e]=creds();if(!e)return note('Type your email first, then tap Forgot password.');try{await A.reset(e);note('Check your email for a reset link.')}catch(x){note(x.message||'Could not send the email.')}});
   $('#acctOut').addEventListener('click',async()=>{await A.signOut();location.reload()});
 })();
+
+/* ================= AI COACH PRO ================= */
+window.__wbProCheck=async()=>{const c=$('#proCard');if(!window.__wbPro)return;let p;try{p=await window.__wbPro()}catch(e){return}
+  if(!p.signedIn){c.hidden=false;c.innerHTML='<b>AI Coach Pro · $10/month</b><br>Sign in first (tap Sign in at the top of Home), then upgrade.';return}
+  if(p.active||p.admin){c.hidden=!p.active;if(p.active)c.innerHTML='<b>AI Coach Pro is active.</b> '+(p.portal?'<a href="'+p.portal+'" target="_blank" rel="noopener">Manage or cancel</a>':'');return}
+  c.hidden=false;c.innerHTML='<b>Unlock AI Coach Pro · $10/month</b><ul style="margin:6px 0 8px;padding-left:18px;font-size:14px"><li>A coach that knows your goals, workouts, food and sleep</li><li>Daily plans, meal ideas and custom mantras</li><li>Up to 30 messages a day. Cancel anytime.</li></ul>'+(p.pay?'<a class="btn" href="'+p.pay+'" target="_blank" rel="noopener">Upgrade for $10/month</a>':'<span class="note">Upgrades open soon.</span>')};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!$('#coachSheet').hidden)window.__wbProCheck()});
 
 /* ================= TABS + INIT ================= */
 const views=['home','sound','med','mind','fit','food','comm'];

@@ -3,6 +3,9 @@
 (function () {
   const SB_URL = 'https://ifouqcxjqzlgqccoxzog.supabase.co';
   const SB_KEY = 'sb_publishable_Sx5bmRoc1r-AwHYP3J8W5w_i5LA3E5g'; // publishable key: safe to ship in the app
+  // AI Coach Pro ($10/month). Fill these in once the app's Stripe account is set up.
+  const PRO_PAYMENT_LINK = '';   // Stripe Payment Link URL for the $10/month subscription
+  const PRO_PORTAL_LINK = '';    // Stripe customer portal login link (manage / cancel)
   const PFX = 'wb2_', SKIP = new Set(['wb2_tab']);
   const lsGet = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v) } catch (e) {} };
@@ -161,9 +164,21 @@
     try { r = await fetch(SB_URL + '/functions/v1/coach', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok, apikey: SB_KEY }, body: JSON.stringify({ messages: msgs }) }) }
     catch (e) { throw { code: 'unavailable' } }
     let j = {}; try { j = await r.json() } catch (e) {}
-    if (!r.ok) throw { code: j.error === 'limit' ? 'limit' : j.error === 'setup' || j.error === 'auth' ? 'setup' : 'unavailable' };
+    if (!r.ok) throw { code: j.error === 'upgrade' ? 'upgrade' : j.error === 'limit' ? 'limit' : j.error === 'setup' || j.error === 'auth' ? 'setup' : 'unavailable' };
     return { text: j.text || '', truncated: false };
   }
+  window.__wbPro = async function () {
+    await ready;
+    if (!sb || !uid) return { signedIn: false };
+    const [{ data: sub }, { data: prof }] = await Promise.all([
+      sb.from('subscriptions').select('status,current_period_end').eq('user_id', uid).maybeSingle(),
+      sb.from('profiles').select('is_admin').eq('id', uid).maybeSingle()
+    ]);
+    const active = !!sub && ['active', 'trialing'].includes(sub.status);
+    let pay = '';
+    if (PRO_PAYMENT_LINK) { const u = new URL(PRO_PAYMENT_LINK); u.searchParams.set('client_reference_id', uid); if (email) u.searchParams.set('prefilled_email', email); pay = u.toString() }
+    return { signedIn: true, active, admin: !!(prof && prof.is_admin), pay, portal: PRO_PORTAL_LINK };
+  };
   window.claude = {
     async use(name) {
       await ready;
