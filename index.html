@@ -129,6 +129,10 @@ section[hidden],.hide{display:none!important}
 #coachSheet .chat{flex:1;max-height:none;min-height:120px}
 #coachSheet.full{inset:0;max-height:none;max-width:none;border-radius:0;bottom:0;padding-top:max(14px,env(safe-area-inset-top))}
 .reward{margin-top:8px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--acc) 16%,transparent);border:1px dashed var(--acc)}
+.heat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:6px;max-width:230px}
+.heat i{aspect-ratio:1;border-radius:5px;background:var(--line);display:block}
+.wordbank{display:flex;flex-wrap:wrap;gap:6px;min-height:44px}
+.built{min-height:52px;padding:8px;border:1px dashed var(--line);border-radius:12px;margin:8px 0;font:400 20px/1.3 "DM Serif Display",Georgia,serif}
 .badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .bd{border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;font-size:13px;background:var(--fld);opacity:.45}
 .bd.on{opacity:1;border-color:var(--acc)}
@@ -192,6 +196,8 @@ section[hidden],.hide{display:none!important}
       <ul class="list" id="goals"></ul>
       <div class="row" style="margin-top:8px"><input type="text" class="grow" id="newG" placeholder="Add a goal, e.g. Read 10 pages" maxlength="80"><button class="pri" id="addG">Add</button></div>
       <p class="note">Checks reset each morning. <span id="perfectTxt"></span></p>
+      <h3>Last 5 weeks</h3><div class="heat" id="heat"></div>
+      <p class="note">Darker squares mean more goals done that day.</p>
     </div>
     <div class="card">
       <h2>Your stack today</h2>
@@ -302,6 +308,16 @@ section[hidden],.hide{display:none!important}
       <div class="row"><button id="nextM">Another one</button><button id="saveM">Save</button><button id="readM" class="hide">Read aloud</button></div>
     </div>
     <div class="card">
+      <h2>Journal</h2>
+      <label class="l">3 things I'm grateful for</label>
+      <input type="text" class="jg" maxlength="120" placeholder="1."><input type="text" class="jg" maxlength="120" placeholder="2." style="margin-top:6px"><input type="text" class="jg" maxlength="120" placeholder="3." style="margin-top:6px">
+      <label class="l" for="jR" id="jPrompt"></label>
+      <textarea id="jR" maxlength="1500"></textarea>
+      <div class="row" style="margin-top:8px"><button class="pri grow" id="jSave">Save entry</button></div>
+      <p class="note" id="jNote"></p>
+      <details><summary><b>Past entries</b></summary><ul class="list" id="jHist"></ul></details>
+    </div>
+    <div class="card">
       <h2>Mantra library</h2>
       <div class="chips" id="mcats" style="margin-bottom:8px"></div>
       <ul class="list" id="mlist"></ul>
@@ -321,6 +337,11 @@ section[hidden],.hide{display:none!important}
       <p class="big" id="fillQ"></p>
       <div class="chips" id="fillA"></div>
       <p class="note" id="fillMsg"></p>
+      <h3>Mantra builder</h3>
+      <p class="note" style="margin:0 0 6px">Tap the words in the right order.</p>
+      <div class="built" id="mbBuilt"></div>
+      <div class="wordbank" id="mbBank"></div>
+      <div class="row" style="margin-top:8px"><button id="mbUndo">Undo</button><button id="mbNew">New mantra</button><span class="note" id="mbMsg" style="margin:0"></span></div>
       <h3>Say it 10 times</h3>
       <p class="note" style="margin:0 0 6px">Say today's mantra out loud and tap each time.</p>
       <div class="meter lav"><i id="repBar" style="width:0%"></i></div>
@@ -350,6 +371,29 @@ section[hidden],.hide{display:none!important}
       <h2>Guided workouts</h2>
       <p class="note" style="margin:0 0 8px">Follow along with a timer and how-to steps. Every move links to a video tutorial.</p>
       <div class="wk" id="routines"></div>
+    </div>
+    <div class="card">
+      <h2>Build your own workout</h2>
+      <label class="l" for="bwName">Name</label><input type="text" id="bwName" maxlength="40" placeholder="My quick burn">
+      <label class="l">Tap moves to add them in order</label>
+      <div class="chips" id="bwMoves"></div>
+      <p class="note" id="bwList">No moves yet.</p>
+      <div class="g2"><div><label class="l" for="bwSec">Seconds per move</label><select id="bwSec"><option>20</option><option selected>30</option><option>40</option><option>45</option><option>60</option></select></div>
+      <div><label class="l" for="bwRounds">Rounds</label><select id="bwRounds"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div></div>
+      <div class="row" style="margin-top:10px"><button class="pri grow" id="bwSave">Save workout</button><button id="bwClear">Clear</button></div>
+    </div>
+    <div class="card">
+      <h2>Gym log</h2>
+      <div class="g3">
+        <input type="text" id="gyEx" list="lifts" placeholder="Exercise" maxlength="40" aria-label="Exercise" style="grid-column:1/-1">
+        <input type="number" id="gyW" placeholder="Weight lb" min="0" max="2000" aria-label="Weight in pounds">
+        <input type="number" id="gyR" placeholder="Reps" min="1" max="100" aria-label="Reps">
+        <input type="number" id="gyS" placeholder="Sets" min="1" max="20" value="3" aria-label="Sets">
+      </div>
+      <datalist id="lifts"><option>Bench press</option><option>Squat</option><option>Deadlift</option><option>Overhead press</option><option>Barbell row</option><option>Pull-ups</option><option>Lat pulldown</option><option>Dumbbell curl</option><option>Tricep pushdown</option><option>Leg press</option><option>Romanian deadlift</option><option>Incline dumbbell press</option><option>Lateral raise</option><option>Hip thrust</option></datalist>
+      <button class="pri" id="gyAdd" style="width:100%;margin-top:8px">Log sets</button>
+      <h3>Today</h3><ul class="list" id="gyToday"></ul>
+      <h3>Personal records</h3><ul class="list" id="gyPR"></ul>
     </div>
     <div class="card">
       <h2>Exercise tutorials</h2>
@@ -386,6 +430,11 @@ section[hidden],.hide{display:none!important}
     <div class="card">
       <h2>Recommendations</h2>
       <ul class="list" id="tips"></ul>
+    </div>
+    <div class="card">
+      <h2>Meal ideas</h2>
+      <p class="note" style="margin:0 0 8px">High-protein meals that fit most goals. Tap Log when you eat one.</p>
+      <ul class="list" id="meals"></ul>
     </div>
     <div class="card">
       <h2>Add food</h2>
@@ -643,12 +692,14 @@ const routines=[
  {n:'Morning mobility',d:'8 min · stretch and wake up',s:[['cc',60],['hf',60],['hs',60],['cp',60],['cc',45],['gb',45]]},
  {n:'Wind-down stretch',d:'7 min · before bed',s:[['cp',60],['hs',60],['hf',60],['cc',60],['cp',60]]}];
 const vidUrl=n=>'https://www.youtube.com/results?search_query='+encodeURIComponent('how to do '+n+' proper form');
-$('#routines').innerHTML=routines.map((r,i)=>`<button data-i="${i}"><b>${esc(r.n)}</b><small>${esc(r.d)} · ${r.s.length} moves</small></button>`).join('');
+let myR=load('myR',[]);const allR=()=>routines.concat(myR);
+function drawRoutines(){$('#routines').innerHTML=allR().map((r,i)=>`<button data-i="${i}"><b>${esc(r.n)}</b><small>${esc(r.d)} · ${r.s.length} moves${i>=routines.length?' · yours':''}</small></button>`).join('')}
+drawRoutines();
 $('#exlist').innerHTML=Object.entries(ex).map(([k,e])=>`<li><span class="t"><b>${esc(e.n)}</b><br><span class="note" style="margin:0">${esc(e.cue)}</span></span><button class="x dm" data-k="${k}">Demo</button><a class="btn" href="${vidUrl(e.n)}" target="_blank" rel="noopener">Video</a></li>`).join('');
 $('#exlist').addEventListener('click',e=>{const b=e.target.closest('button.dm');if(!b)return;const k=b.dataset.k;figs.d=k;$('#demo').hidden=false;$('#dName').textContent=ex[k].n;$('#dHow').innerHTML=ex[k].h.map(x=>`<li>${esc(x)}</li>`).join('');try{$('#demo').scrollIntoView({behavior:'smooth',block:'center'})}catch(_){}});
 $('#dClose').addEventListener('click',()=>{$('#demo').hidden=true;figs.d=null});
 let log=load('wlog',[]),run=null,beep=()=>{try{ac();const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;g.gain.value=0.15;o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.15)}catch(e){}};
-function startRoutine(i){if(run)clearInterval(run.t);const r=routines[i],seq=[];r.s.forEach(([k,s],j)=>{seq.push({k,s});if(j<r.s.length-1)seq.push({k:'rest',s:15})});
+function startRoutine(i){if(run)clearInterval(run.t);const r=allR()[i],seq=[];r.s.forEach(([k,s],j)=>{seq.push({k,s});if(j<r.s.length-1)seq.push({k:'rest',s:15})});
   run={r,seq,i:0,left:seq[0].s,paused:false,start:Date.now()};$('#player').hidden=false;try{$('#player').scrollIntoView({behavior:'smooth'})}catch(e){}drawStep();clearInterval(run.t);run.t=setInterval(tickW,1000)}
 function drawStep(){const s=run.seq[run.i],moves=run.r.s.length,mv=run.seq.slice(0,run.i+1).filter(x=>x.k!=='rest').length;
   $('#pRoutine').textContent=run.r.n;$('#pStep').textContent='Move '+mv+' of '+moves;
@@ -713,7 +764,9 @@ function drawGoals(){const done=goals.filter(g=>g.d===today).length;
   $('#goals').innerHTML=goals.map((g,i)=>`<li class="${g.d===today?'done':''}"><input type="checkbox" class="chk" id="g${i}" data-i="${i}" ${g.d===today?'checked':''}><label class="t" for="g${i}">${esc(g.t)}</label><button class="x" data-r="${i}">Delete</button></li>`).join('')||'<li><span class="t note">Add your first goal below.</span></li>';
   $('#gcount').textContent=done+' of '+goals.length;$('#gbar').style.width=(goals.length?done/goals.length*100:0)+'%';
   if(goals.length&&done===goals.length&&perfect.last!==today){perfect.n++;perfect.last=today;save('perfect',perfect);bumpStreak()}
-  $('#perfectTxt').textContent='Perfect days: '+perfect.n+'.'}
+  $('#perfectTxt').textContent='Perfect days: '+perfect.n+'.';
+  const gh=load('ghist',{});gh[today]=goals.length?done/goals.length:0;save('ghist',gh);
+  $('#heat').innerHTML=Array.from({length:35},(_,i)=>{const k=dkey(new Date(Date.now()-(34-i)*864e5)),v=gh[k];return `<i title="${k}" style="${v?'background:color-mix(in srgb,var(--acc) '+Math.round(25+v*75)+'%,var(--line))':''}"></i>`}).join('')}
 $('#goals').addEventListener('change',e=>{const i=e.target.dataset.i;if(i==null)return;goals[i].d=e.target.checked?today:'';save('goals',goals);drawGoals()});
 $('#goals').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;goals.splice(+b.dataset.r,1);save('goals',goals);drawGoals()});
 $('#addG').addEventListener('click',()=>{const v=$('#newG').value.trim();if(!v)return;goals.push({t:v,d:''});save('goals',goals);$('#newG').value='';drawGoals()});
@@ -734,7 +787,7 @@ function drawStats(){if(typeof drawBadges==='function'&&$('#badges').innerHTML)d
 /* ================= AI COACH ================= */
 let sample=null,chat=[];
 function summary(){const t=targets(),L=food[today]||[],wd=weekDays().map(w=>w.k);
-  return JSON.stringify({today:new Date().toLocaleString('en-US'),streakDays:st.n,goals:goals.map(g=>({goal:g.t,doneToday:g.d===today})),workoutsThisWeek:log.filter(x=>wd.includes(x.d)).map(x=>({type:x.type,min:x.min,day:x.d})),stepsToday:stepsDay[today]||0,foodToday:L,caloriesToday:L.reduce((a,x)=>a+x.c,0),proteinToday:L.reduce((a,x)=>a+x.p,0),targets:t,goal:tgt.g,waterGlasses:water[today]||0,favoriteMantras:favs.slice(0,5),mindfulMinutesTotal:load('med',{min:0}).min,checkinsThisWeek:Object.fromEntries(Object.entries(load('checkin',{})).filter(([k])=>weekDays().some(w=>w.k===k))),stackDaysTaken:Object.keys(load('stackLog',{})).length,meditationsAvailable:sessions.map(x=>x.n),focusArea:focus,storeProductsForFocus:stacks[focus].map(p=>p[0])})}
+  return JSON.stringify({today:new Date().toLocaleString('en-US'),streakDays:st.n,goals:goals.map(g=>({goal:g.t,doneToday:g.d===today})),workoutsThisWeek:log.filter(x=>wd.includes(x.d)).map(x=>({type:x.type,min:x.min,day:x.d})),stepsToday:stepsDay[today]||0,foodToday:L,caloriesToday:L.reduce((a,x)=>a+x.c,0),proteinToday:L.reduce((a,x)=>a+x.p,0),targets:t,goal:tgt.g,waterGlasses:water[today]||0,favoriteMantras:favs.slice(0,5),mindfulMinutesTotal:load('med',{min:0}).min,checkinsThisWeek:Object.fromEntries(Object.entries(load('checkin',{})).filter(([k])=>weekDays().some(w=>w.k===k))),stackDaysTaken:Object.keys(load('stackLog',{})).length,gymSetsThisWeek:load('gym',[]).filter(x=>weekDays().some(w=>w.k===x.d)).map(x=>({ex:x.ex,w:x.w,r:x.r,s:x.s})).slice(0,30),journalToday:(load('journal',{})[today]||null),meditationsAvailable:sessions.map(x=>x.n),focusArea:focus,storeProductsForFocus:stacks[focus].map(p=>p[0])})}
 function drawChat(){$('#chat').innerHTML=chat.map(m=>`<div class="msg ${m.role==='user'?'me':'ai'}"></div>`).join('');[...$('#chat').children].forEach((el,i)=>el.textContent=chat[i].content);$('#chat').scrollTop=1e6}
 async function ask(q){q=q.trim();if(!q)return;if(!sample){$('#coachNote').textContent='The AI coach is coming in the next update.';return}
   chat.push({role:'user',content:q});chat.push({role:'assistant',content:'Thinking...'});drawChat();$('#coachGo').disabled=true;$('#coachIn').value='';
@@ -929,17 +982,62 @@ $('#shareClose').addEventListener('click',()=>$('#shareM').hidden=true);
 $('#shareGo').addEventListener('click',async()=>{try{const f=new File([shareBlob],'my-progress.png',{type:'image/png'});if(navigator.canShare({files:[f]}))await navigator.share({files:[f],text:'My progress on WellBeing'});else throw 0}catch(e){$('#shareNote').textContent='Sharing isn\'t available here. Long-press the image to save it instead.'}});
 
 /* ================= BACKUP ================= */
-const BK=['streak','mixes','hp','favs','rep','wlog','steps','food','water','tgt','goals','perfect','focus','profile','med','checkin','stackLog'];
+const BK=['streak','mixes','hp','favs','rep','wlog','steps','food','water','tgt','goals','perfect','focus','profile','med','checkin','stackLog','journal','myR','gym','ghist'];
 $('#bkCopy').addEventListener('click',async()=>{const d={};BK.forEach(k=>{const v=load(k,undefined);if(v!==undefined)d[k]=v});const txt=JSON.stringify({wellbeing:1,d});$('#bkText').value=txt;
   try{await navigator.clipboard.writeText(txt);$('#bkNote').textContent='Backup copied. Paste it into your notes.'}catch(e){$('#bkNote').textContent='Select the text below and copy it.'}});
 $('#bkLoad').addEventListener('click',()=>{try{const j=JSON.parse($('#bkText').value);if(!j||j.wellbeing!==1||typeof j.d!=='object')throw 0;Object.keys(j.d).forEach(k=>{if(BK.includes(k))save(k,j.d[k])});$('#bkNote').textContent='Restored. Reloading...';setTimeout(()=>location.reload(),800)}catch(e){$('#bkNote').textContent='That doesn\'t look like a WellBeing backup.'}});
+
+/* ================= JOURNAL ================= */
+const prompts=['What would make tomorrow a great day?','What is one thing you are proud of today?','What drained your energy today, and what can you change?','Who helped you recently, and how?','What did you learn today?','What is one habit you want to build this week?','What are you avoiding, and what is one small step toward it?'];
+let jr=load('journal',{});
+$('#jPrompt').textContent=prompts[Math.floor(Date.now()/864e5)%prompts.length];
+function drawJ(){const e=jr[today]||{g:['','',''],r:''};document.querySelectorAll('.jg').forEach((el,i)=>el.value=e.g[i]||'');$('#jR').value=e.r||'';
+  const ks=Object.keys(jr).filter(k=>k!==today).sort((a,b)=>(jr[b].ts||0)-(jr[a].ts||0)).slice(0,10);
+  $('#jHist').innerHTML=ks.map(k=>`<li><span class="t"><b>${esc(k)}</b><br>${jr[k].g.filter(Boolean).map(x=>'· '+esc(x)).join('<br>')}${jr[k].r?'<br><i>'+esc(jr[k].r)+'</i>':''}</span></li>`).join('')||'<li><span class="t note">Your saved entries show here.</span></li>'}
+$('#jSave').addEventListener('click',()=>{const g=[...document.querySelectorAll('.jg')].map(x=>x.value.trim());const r=$('#jR').value.trim();if(!g.some(Boolean)&&!r)return;jr[today]={g,r,ts:Date.now()};save('journal',jr);bumpStreak();$('#jNote').textContent='Saved.';drawJ()});
+
+/* ================= MANTRA BUILDER ================= */
+let mb=null;
+function newMB(){const pool=allM.filter(m=>{const n=m.split(' ').length;return n>=4&&n<=9});const m=pool[Math.floor(Math.random()*pool.length)];const words=m.split(' ');
+  mb={words,shuf:words.map((w,i)=>({w,i})).sort(()=>Math.random()-.5),picked:[]};$('#mbMsg').textContent='';drawMB()}
+function drawMB(){$('#mbBuilt').textContent=mb.picked.map(i=>mb.shuf[i].w).join(' ');
+  $('#mbBank').innerHTML=mb.shuf.map((x,i)=>mb.picked.includes(i)?'':`<button class="chip" data-i="${i}">${esc(x.w)}</button>`).join('')}
+$('#mbBank').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mb.picked.push(+b.dataset.i);drawMB();
+  if(mb.picked.length===mb.words.length){const ok=mb.picked.map(i=>mb.shuf[i].w).join(' ')===mb.words.join(' ');$('#mbMsg').textContent=ok?'Perfect. Now say it out loud.':'Close. Tap Undo and try again.';if(ok)bumpStreak()}});
+$('#mbUndo').addEventListener('click',()=>{mb.picked.pop();$('#mbMsg').textContent='';drawMB()});
+$('#mbNew').addEventListener('click',newMB);
+
+/* ================= WORKOUT BUILDER ================= */
+let bw=[];
+$('#bwMoves').innerHTML=Object.entries(ex).map(([k,e])=>`<button class="chip" data-k="${k}">${esc(e.n)}</button>`).join('');
+function drawBW(){$('#bwList').textContent=bw.length?bw.map((k,i)=>(i+1)+'. '+ex[k].n).join('   '):'No moves yet.'}
+$('#bwMoves').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||bw.length>=15)return;bw.push(b.dataset.k);drawBW()});
+$('#bwClear').addEventListener('click',()=>{bw=[];drawBW()});
+$('#bwSave').addEventListener('click',()=>{if(!bw.length)return;const sec=+$('#bwSec').value,rounds=+$('#bwRounds').value,steps=[];for(let r=0;r<rounds;r++)bw.forEach(k=>steps.push([k,sec]));
+  const mins=Math.round((steps.length*sec+(steps.length-1)*15)/60);myR.push({n:$('#bwName').value.trim()||'My workout',d:mins+' min · custom',s:steps});save('myR',myR);bw=[];drawBW();$('#bwName').value='';drawRoutines();$('#bwList').textContent='Saved. Find it under Guided workouts.'});
+
+/* ================= GYM LOG ================= */
+let gym=load('gym',[]);
+function drawGym(){const t=gym.filter(x=>x.d===today);
+  $('#gyToday').innerHTML=t.map(x=>`<li><span class="t">${esc(x.ex)} · ${x.s} x ${x.r} @ ${x.w} lb</span><button class="x" data-ts="${x.ts}">Delete</button></li>`).join('')||'<li><span class="t note">No sets logged today.</span></li>';
+  const pr={};gym.forEach(x=>{const k=x.ex.toLowerCase();if(!pr[k]||x.w>pr[k].w)pr[k]=x});
+  $('#gyPR').innerHTML=Object.values(pr).sort((a,b)=>b.w-a.w).slice(0,10).map(x=>`<li><span class="t">${esc(x.ex)}</span><b>${x.w} lb x ${x.r}</b></li>`).join('')||'<li><span class="t note">Your best lifts show here.</span></li>'}
+$('#gyAdd').addEventListener('click',()=>{const exn=$('#gyEx').value.trim(),w=+$('#gyW').value,r=+$('#gyR').value,st2=+$('#gyS').value||1;if(!exn||!r)return;
+  const prev=Math.max(0,...gym.filter(x=>x.ex.toLowerCase()===exn.toLowerCase()).map(x=>x.w));gym.unshift({d:today,ts:Date.now(),ex:exn,w:w||0,r,s:st2});save('gym',gym);drawGym();bumpStreak();
+  $('#gyAdd').textContent=w>prev&&prev>0?'New PR!':'Logged';setTimeout(()=>$('#gyAdd').textContent='Log sets',1500)});
+$('#gyToday').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;gym=gym.filter(x=>String(x.ts)!==b.dataset.ts);save('gym',gym);drawGym()});
+
+/* ================= MEAL IDEAS ================= */
+const meals=[['Chicken rice bowl','Chicken breast, rice, peppers, salsa',560,48],['Greek yogurt parfait','Greek yogurt, berries, granola, honey',380,28],['Egg and veggie scramble','4 eggs, spinach, peppers, toast',450,30],['Turkey taco lettuce wraps','Ground turkey, lettuce cups, pico, cheese',420,38],['Salmon and sweet potato','Baked salmon, sweet potato, broccoli',600,42],['Protein oats','Oats, protein powder, banana, peanut butter',520,36],['Steak and potatoes','Sirloin, roasted potatoes, green beans',680,55],['Tuna salad sandwich','Tuna, light mayo, whole grain bread, apple',450,35],['Cottage cheese bowl','Cottage cheese, pineapple, almonds',330,28],['Shrimp stir-fry','Shrimp, mixed veggies, rice, soy-ginger sauce',500,38],['Chicken Caesar wrap','Grilled chicken, romaine, parmesan, light dressing',520,42],['Protein smoothie','Protein powder, milk, frozen berries, spinach',320,32]];
+$('#meals').innerHTML=meals.map((m,i)=>`<li><span class="t"><b>${esc(m[0])}</b><br><span class="note" style="margin:0">${esc(m[1])} · ${m[2]} cal · ${m[3]} g protein</span></span><button class="x ml" data-i="${i}">Log</button></li>`).join('');
+$('#meals').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=meals[+b.dataset.i];addFood(m[0],m[2],m[3]);b.textContent='Logged';setTimeout(()=>b.textContent='Log',1200)});
 
 /* ================= TABS + INIT ================= */
 const views=['home','sound','med','mind','fit','food','comm'];
 function show(v){views.forEach(x=>$('#v-'+x).hidden=x!==v);document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});save('tab',v);window.scrollTo(0,0)}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 
-drawCats();drawPresets();setHP(headphones);syncC();showM();drawMcats();drawMlist();drawFavs();drawFill();drawRep();drawFit();drawFood();drawGoals();drawStack();drawStats();drawGroups();drawPat();drawCh();drawMed();drawCI();drawStackLog();drawBadges();show(load('tab','home'));
+drawCats();drawPresets();setHP(headphones);syncC();showM();drawMcats();drawMlist();drawFavs();drawFill();drawRep();drawFit();drawFood();drawGoals();drawStack();drawStats();drawGroups();drawPat();drawCh();drawMed();drawCI();drawStackLog();drawBadges();drawJ();newMB();drawBW();drawGym();show(load('tab','home'));
 
 if(window.claude&&claude.use){
   claude.use('sample').then(s=>{sample=s;if(!s)$('#coachNote').textContent='The AI coach is coming in the next update.'}).catch(()=>{});
