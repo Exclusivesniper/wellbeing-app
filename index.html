@@ -170,6 +170,7 @@ section[hidden],.hide{display:none!important}
       </div>
       <p class="note" id="aNote"></p>
     </div>
+    <p class="note" style="margin-top:12px"><a href="privacy.html" style="color:var(--acc)">Privacy Policy</a> · <a href="terms.html" style="color:var(--acc)">Terms of Service</a> · Not medical advice</p>
     <details style="margin-top:12px"><summary><b>Back up or move my data</b></summary>
       <p class="note">Copy your backup and keep it in your notes. Paste it here on a new phone to restore.</p>
       <div class="row"><button id="bkCopy">Copy backup</button><button id="bkLoad">Restore from paste</button></div>
@@ -1066,7 +1067,7 @@ $('#meals').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 window.__wbProCheck=async()=>{const c=$('#proCard');if(!window.__wbPro)return;let p;try{p=await window.__wbPro()}catch(e){return}
   if(!p.signedIn){c.hidden=false;c.innerHTML='<b>AI Coach Pro · $10/month</b><br>Sign in first (tap Sign in at the top of Home), then upgrade.';return}
   if(p.active||p.admin){c.hidden=!p.active;if(p.active)c.innerHTML='<b>AI Coach Pro is active.</b> '+(p.portal?'<a href="'+p.portal+'" target="_blank" rel="noopener">Manage or cancel</a>':'');return}
-  c.hidden=false;c.innerHTML='<b>Unlock AI Coach Pro · $10/month</b><ul style="margin:6px 0 8px;padding-left:18px;font-size:14px"><li>A coach that knows your goals, workouts, food and sleep</li><li>Daily plans, meal ideas and custom mantras</li><li>Up to 30 messages a day. Cancel anytime.</li></ul>'+(p.pay?'<a class="btn" href="'+p.pay+'" target="_blank" rel="noopener">Upgrade for $10/month</a>':'<span class="note">Upgrades open soon.</span>')};
+  c.hidden=false;c.innerHTML='<b>Unlock AI Coach Pro · $10/month</b><ul style="margin:6px 0 8px;padding-left:18px;font-size:14px"><li>A coach that knows your goals, workouts, food and sleep</li><li>Daily plans, meal ideas and custom mantras</li><li>Up to 30 messages a day. Cancel anytime.</li></ul>'+(p.pay?'<a class="btn" href="'+p.pay+'" target="_blank" rel="noopener">Upgrade for $10/month</a><p class="note" style="font-size:12px">Renews monthly until you cancel. By upgrading you agree to the <a href="terms.html" style="color:var(--acc)">Terms</a> and <a href="privacy.html" style="color:var(--acc)">Privacy Policy</a>.</p>':'<span class="note">Upgrades open soon.</span>')};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!$('#coachSheet').hidden)window.__wbProCheck()});
 
 /* ================= PRO WELCOME ================= */
