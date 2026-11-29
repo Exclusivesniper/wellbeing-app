@@ -152,13 +152,26 @@
       (data || []).forEach(r => out[r.id] = { name: r.name || '' }); return out;
     }
   };
+  async function coach(input) {
+    const msgs = typeof input === 'string' ? [{ role: 'user', content: input }] : input;
+    const { data } = await sb.auth.getSession();
+    const tok = data && data.session && data.session.access_token;
+    if (!tok) throw { code: 'not_granted' };
+    let r;
+    try { r = await fetch(SB_URL + '/functions/v1/coach', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok, apikey: SB_KEY }, body: JSON.stringify({ messages: msgs }) }) }
+    catch (e) { throw { code: 'unavailable' } }
+    let j = {}; try { j = await r.json() } catch (e) {}
+    if (!r.ok) throw { code: j.error === 'limit' ? 'limit' : j.error === 'setup' || j.error === 'auth' ? 'setup' : 'unavailable' };
+    return { text: j.text || '', truncated: false };
+  }
   window.claude = {
     async use(name) {
       await ready;
       if (!sb || !uid) return null;
       if (name === 'db') return dbApi;
       if (name === 'user') return userApi;
-      return null; // AI coach and voice are added in a later update
+      if (name === 'sample') return coach;
+      return null;
     }
   };
 })();

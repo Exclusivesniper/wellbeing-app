@@ -131,6 +131,12 @@ grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.profiles, public.user_state, public.posts, public.post_likes, public.post_reports, public.challenge_members to authenticated;
 revoke all on public.profiles, public.user_state, public.posts, public.post_likes, public.post_reports, public.challenge_members from anon;
 
+-- Helper functions are not callable from the public API
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.hide_reported_post() from public, anon, authenticated;
+revoke execute on function public.is_admin() from public, anon;
+grant execute on function public.is_admin() to authenticated;
+
 -- Live updates for the feed and challenges
 do $$ begin
   begin alter publication supabase_realtime add table public.posts; exception when others then null; end;

@@ -803,12 +803,12 @@ let sample=null,chat=[];
 function summary(){const t=targets(),L=food[today]||[],wd=weekDays().map(w=>w.k);
   return JSON.stringify({today:new Date().toLocaleString('en-US'),streakDays:st.n,goals:goals.map(g=>({goal:g.t,doneToday:g.d===today})),workoutsThisWeek:log.filter(x=>wd.includes(x.d)).map(x=>({type:x.type,min:x.min,day:x.d})),stepsToday:stepsDay[today]||0,foodToday:L,caloriesToday:L.reduce((a,x)=>a+x.c,0),proteinToday:L.reduce((a,x)=>a+x.p,0),targets:t,goal:tgt.g,waterGlasses:water[today]||0,favoriteMantras:favs.slice(0,5),mindfulMinutesTotal:load('med',{min:0}).min,checkinsThisWeek:Object.fromEntries(Object.entries(load('checkin',{})).filter(([k])=>weekDays().some(w=>w.k===k))),stackDaysTaken:Object.keys(load('stackLog',{})).length,gymSetsThisWeek:load('gym',[]).filter(x=>weekDays().some(w=>w.k===x.d)).map(x=>({ex:x.ex,w:x.w,r:x.r,s:x.s})).slice(0,30),journalToday:(load('journal',{})[today]||null),meditationsAvailable:sessions.map(x=>x.n),focusArea:focus,storeProductsForFocus:stacks[focus].map(p=>p[0])})}
 function drawChat(){$('#chat').innerHTML=chat.map(m=>`<div class="msg ${m.role==='user'?'me':'ai'}"></div>`).join('');[...$('#chat').children].forEach((el,i)=>el.textContent=chat[i].content);$('#chat').scrollTop=1e6}
-async function ask(q){q=q.trim();if(!q)return;if(!sample){$('#coachNote').textContent='The AI coach is coming in the next update.';return}
+async function ask(q){q=q.trim();if(!q)return;if(!sample){$('#coachNote').textContent='Sign in to use your AI coach: tap Sign in at the top of Home.';return}
   chat.push({role:'user',content:q});chat.push({role:'assistant',content:'Thinking...'});drawChat();$('#coachGo').disabled=true;$('#coachIn').value='';
   const sys='You are the friendly AI wellness coach inside a well-being app (mantras, binaural beats, workouts, food tracking, goals). Use the user data below to give specific, practical advice. Keep answers under 140 words, plain text, short lines or a short list. You are not a doctor: give general wellness guidance only, never diagnose, and suggest seeing a professional for medical issues. Never recommend eating under 1500 calories a day. If it fits naturally, you may suggest ONE product from storeProductsForFocus using "supports" wording only (never claims to treat, cure or prevent). USER DATA: '+summary();
   const msgs=chat.slice(0,-1).map((m,i)=>i===0?{role:'user',content:sys+'\n\nUSER: '+m.content}:m);
   try{const r=await sample(msgs,{cache:false,onText:({text})=>{chat[chat.length-1].content=text;drawChat()}});chat[chat.length-1].content=r.text||'No answer, try again.'}
-  catch(e){chat[chat.length-1].content=e&&e.code==='rate_limited'?'The coach is busy. Try again in a minute.':e&&e.code==='not_granted'?'AI coach is turned off for this page.':'Something went wrong. Try again.';}
+  catch(e){chat[chat.length-1].content=e&&e.code==='rate_limited'?'The coach is busy. Try again in a minute.':e&&e.code==='setup'?'Your AI coach is almost ready. Check back soon.':e&&e.code==='limit'?'You used all of today\'s coach messages. Try again tomorrow.':e&&e.code==='not_granted'?'Sign in to use your AI coach.':'Something went wrong. Try again.';}
   drawChat();$('#coachGo').disabled=false;if(chat.length>12)chat=chat.slice(-12)}
 $('#coachGo').addEventListener('click',()=>ask($('#coachIn').value));
 $('#coachIn').addEventListener('keydown',e=>{if(e.key==='Enter')ask($('#coachIn').value)});
@@ -1069,7 +1069,7 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
 drawCats();drawPresets();setHP(headphones);syncC();showM();drawMcats();drawMlist();drawFavs();drawFill();drawRep();drawFit();drawFood();drawGoals();drawStack();drawStats();drawGroups();drawPat();drawCh();drawMed();drawCI();drawStackLog();drawBadges();drawJ();newMB();drawBW();drawGym();show(load('tab','home'));
 
 if(window.claude&&claude.use){
-  claude.use('sample').then(s=>{sample=s;if(!s)$('#coachNote').textContent='The AI coach is coming in the next update.'}).catch(()=>{});
+  claude.use('sample').then(s=>{sample=s;if(!s)$('#coachNote').textContent='Sign in to use your AI coach: tap Sign in at the top of Home.'}).catch(()=>{});
   claude.use('tts').then(t=>{tts=t;if(t)$('#readM').classList.remove('hide')}).catch(()=>{});
   Promise.all([claude.use('db'),claude.use('user')]).then(async([d,u])=>{db=d;user=u;
     if(u){try{me=await u.id();owner=!!(await u.isOwner())}catch(e){}}
@@ -1078,7 +1078,7 @@ if(window.claude&&claude.use){
     const tm=setTimeout(()=>{if(!posts.length)$('#feed').innerHTML='<p class="note">Can\'t reach the community right now. It will load when the connection is back.</p>'},10000);
     d.collection('posts').orderBy('t','desc').limit(150).onSnapshot(snap=>{clearTimeout(tm);posts=snap.docs.map(x=>({id:x.id,...x.data()}));drawFeed()},()=>{clearTimeout(tm);$('#feed').innerHTML='<p class="note">Community is unavailable right now.</p>'});
   }).catch(()=>drawFeed());
-}else{drawFeed();$('#coachNote').textContent='The AI coach is coming in the next update.'}
+}else{drawFeed();$('#coachNote').textContent='Sign in to use your AI coach: tap Sign in at the top of Home.'}
 }
 </script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
