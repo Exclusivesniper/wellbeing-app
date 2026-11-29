@@ -129,6 +129,14 @@ section[hidden],.hide{display:none!important}
 #coachSheet .chat{flex:1;max-height:none;min-height:120px}
 #coachSheet.full{inset:0;max-height:none;max-width:none;border-radius:0;bottom:0;padding-top:max(14px,env(safe-area-inset-top))}
 .reward{margin-top:8px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--acc) 16%,transparent);border:1px dashed var(--acc)}
+.badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bd{border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;font-size:13px;background:var(--fld);opacity:.45}
+.bd.on{opacity:1;border-color:var(--acc)}
+.bd b{display:block;font-size:22px;color:var(--acc);font-family:"DM Serif Display",Georgia,serif}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.scale button{padding:0 2px;font-size:13px}
+.scale button[aria-pressed=true]{background:var(--lav);border-color:var(--lav);color:#1a1128}
+#shareImg{width:100%;border-radius:14px;display:block}
 .reward code{font-weight:800;font-size:18px;letter-spacing:1px}
 </style>
 </head>
@@ -146,6 +154,19 @@ section[hidden],.hide{display:none!important}
     <div class="g2"><div><label class="l" for="oGoal">Body goal</label><select id="oGoal"><option value="lose">Lose fat</option><option value="maintain">Maintain</option><option value="gain">Build muscle</option></select></div>
     <div><label class="l" for="oWt">Weight (lb)</label><input type="number" id="oWt" min="80" max="500" value="180"></div></div>
     <button class="pri" id="oGo" style="width:100%;margin-top:14px">Start my plan</button>
+    <details style="margin-top:12px"><summary><b>Back up or move my data</b></summary>
+      <p class="note">Copy your backup and keep it in your notes. Paste it here on a new phone to restore.</p>
+      <div class="row"><button id="bkCopy">Copy backup</button><button id="bkLoad">Restore from paste</button></div>
+      <textarea id="bkText" placeholder="Paste a backup here" style="margin-top:8px"></textarea>
+      <p class="note" id="bkNote"></p>
+    </details>
+  </div></div>
+
+  <div class="modal" id="shareM" hidden><div class="card">
+    <div class="stat"><h2 style="margin:0">Your progress card</h2><button class="x" id="shareClose">Close</button></div>
+    <img id="shareImg" alt="Progress card">
+    <p class="note" id="shareNote">Long-press the image to save it, then post it to TikTok, Instagram or your story.</p>
+    <button class="pri" id="shareGo" style="width:100%;margin-top:8px">Share</button>
   </div></div>
 
   <!-- HOME -->
@@ -157,6 +178,14 @@ section[hidden],.hide{display:none!important}
       <div class="st"><b id="sWater">0/8</b><span>water</span></div>
     </div>
     <div class="card" style="margin-top:12px">
+      <h2>Daily check-in</h2>
+      <label class="l">Mood</label><div class="scale" id="ciMood"></div>
+      <label class="l">Energy</label><div class="scale" id="ciEnergy"></div>
+      <label class="l" for="ciSleep">Hours slept last night</label>
+      <input type="number" id="ciSleep" min="0" max="16" step="0.5" placeholder="7.5">
+      <p class="note" id="ciSum"></p>
+    </div>
+    <div class="card">
       <h2>Today's goals</h2>
       <div class="stat"><span>Done</span><span id="gcount">0 of 0</span></div>
       <div class="meter"><i id="gbar" style="width:0%"></i></div>
@@ -169,7 +198,14 @@ section[hidden],.hide{display:none!important}
       <p class="note" style="margin:0 0 8px">Pick what you're working on and the app matches Zaremora products to it.</p>
       <div class="chips" id="stackFocus"></div>
       <div id="stack"></div>
+      <div class="row" style="margin-top:10px"><label class="row" style="gap:8px;font-weight:700;flex:1"><input type="checkbox" class="chk" id="tookStack"> I took my stack today</label><span class="note" style="margin:0" id="stackDay"></span></div>
+      <div id="restock"></div>
       <p class="note">Supplements support a healthy routine; they don't treat or cure anything. Not medical advice. Check with your doctor before starting a supplement.</p>
+    </div>
+    <div class="card">
+      <h2>Achievements</h2>
+      <div class="badges" id="badges"></div>
+      <button class="pri" id="shareBtn" style="width:100%;margin-top:12px">Share my progress</button>
     </div>
     <div class="card">
       <h2>AI coach</h2>
@@ -693,12 +729,12 @@ let focus=load('focus','Focus');
 function drawStack(){$('#stackFocus').innerHTML=Object.keys(stacks).map(k=>`<button class="chip" aria-pressed="${k===focus}" data-k="${k}">${k}</button>`).join('');
   $('#stack').innerHTML=stacks[focus].map(p=>`<div class="prod"><div class="t"><b>${esc(p[0])}</b><small>${esc(p[1])} · $${p[2]}</small></div><a class="btn" href="${Z+p[3]}" target="_blank" rel="noopener">Shop</a></div>`).join('')}
 $('#stackFocus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;focus=b.dataset.k;save('focus',focus);drawStack()});
-function drawStats(){const wd=weekDays().map(w=>w.k);$('#sStreak').textContent=st.n;$('#sMin').textContent=log.filter(x=>wd.includes(x.d)).reduce((a,x)=>a+x.min,0);$('#sCal').textContent=(food[today]||[]).reduce((a,x)=>a+x.c,0);$('#sWater').textContent=(water[today]||0)+'/8'}
+function drawStats(){if(typeof drawBadges==='function'&&$('#badges').innerHTML)drawBadges();const wd=weekDays().map(w=>w.k);$('#sStreak').textContent=st.n;$('#sMin').textContent=log.filter(x=>wd.includes(x.d)).reduce((a,x)=>a+x.min,0);$('#sCal').textContent=(food[today]||[]).reduce((a,x)=>a+x.c,0);$('#sWater').textContent=(water[today]||0)+'/8'}
 
 /* ================= AI COACH ================= */
 let sample=null,chat=[];
 function summary(){const t=targets(),L=food[today]||[],wd=weekDays().map(w=>w.k);
-  return JSON.stringify({today:new Date().toLocaleString('en-US'),streakDays:st.n,goals:goals.map(g=>({goal:g.t,doneToday:g.d===today})),workoutsThisWeek:log.filter(x=>wd.includes(x.d)).map(x=>({type:x.type,min:x.min,day:x.d})),stepsToday:stepsDay[today]||0,foodToday:L,caloriesToday:L.reduce((a,x)=>a+x.c,0),proteinToday:L.reduce((a,x)=>a+x.p,0),targets:t,goal:tgt.g,waterGlasses:water[today]||0,favoriteMantras:favs.slice(0,5),mindfulMinutesTotal:load('med',{min:0}).min,meditationsAvailable:sessions.map(x=>x.n),focusArea:focus,storeProductsForFocus:stacks[focus].map(p=>p[0])})}
+  return JSON.stringify({today:new Date().toLocaleString('en-US'),streakDays:st.n,goals:goals.map(g=>({goal:g.t,doneToday:g.d===today})),workoutsThisWeek:log.filter(x=>wd.includes(x.d)).map(x=>({type:x.type,min:x.min,day:x.d})),stepsToday:stepsDay[today]||0,foodToday:L,caloriesToday:L.reduce((a,x)=>a+x.c,0),proteinToday:L.reduce((a,x)=>a+x.p,0),targets:t,goal:tgt.g,waterGlasses:water[today]||0,favoriteMantras:favs.slice(0,5),mindfulMinutesTotal:load('med',{min:0}).min,checkinsThisWeek:Object.fromEntries(Object.entries(load('checkin',{})).filter(([k])=>weekDays().some(w=>w.k===k))),stackDaysTaken:Object.keys(load('stackLog',{})).length,meditationsAvailable:sessions.map(x=>x.n),focusArea:focus,storeProductsForFocus:stacks[focus].map(p=>p[0])})}
 function drawChat(){$('#chat').innerHTML=chat.map(m=>`<div class="msg ${m.role==='user'?'me':'ai'}"></div>`).join('');[...$('#chat').children].forEach((el,i)=>el.textContent=chat[i].content);$('#chat').scrollTop=1e6}
 async function ask(q){q=q.trim();if(!q)return;if(!sample){$('#coachNote').textContent='The AI coach is coming in the next update.';return}
   chat.push({role:'user',content:q});chat.push({role:'assistant',content:'Thinking...'});drawChat();$('#coachGo').disabled=true;$('#coachIn').value='';
@@ -849,12 +885,61 @@ $('#coachFab').addEventListener('click',openCoach);$('#openCoach').addEventListe
 $('#coachFull').addEventListener('click',()=>{const f=$('#coachSheet').classList.toggle('full');$('#coachFull').textContent=f?'Small':'Full screen'});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#coachSheet').hidden)closeCoach()});
 
+/* ================= CHECK-IN ================= */
+let ci=load('checkin',{});if(!ci[today])ci[today]={};
+const moodL=['Rough','Low','Okay','Good','Great'],enL=['Drained','Low','Okay','Good','Wired'];
+function drawCI(){const c=ci[today];
+  $('#ciMood').innerHTML=moodL.map((x,i)=>`<button data-v="${i+1}" aria-pressed="${c.mood===i+1}">${x}</button>`).join('');
+  $('#ciEnergy').innerHTML=enL.map((x,i)=>`<button data-v="${i+1}" aria-pressed="${c.energy===i+1}">${x}</button>`).join('');
+  $('#ciSleep').value=c.sleep??'';
+  const days=Object.keys(ci).filter(k=>weekDays().some(w=>w.k===k)).map(k=>ci[k]),sl=days.filter(d=>d.sleep>0),md=days.filter(d=>d.mood);
+  $('#ciSum').textContent=sl.length||md.length?`This week: ${sl.length?'avg sleep '+(sl.reduce((a,d)=>a+d.sleep,0)/sl.length).toFixed(1)+' h':''}${sl.length&&md.length?' · ':''}${md.length?'avg mood '+moodL[Math.round(md.reduce((a,d)=>a+d.mood,0)/md.length)-1]:''}`:'Check in daily and your coach spots patterns.'}
+['#ciMood','#ciEnergy'].forEach((sel,j)=>$(sel).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ci[today][j?'energy':'mood']=+b.dataset.v;save('checkin',ci);drawCI();drawBadges()}));
+$('#ciSleep').addEventListener('change',e=>{const v=Math.min(16,Math.max(0,+e.target.value||0));ci[today].sleep=v;save('checkin',ci);drawCI()});
+
+/* ================= STACK TRACKER ================= */
+let stackLog=load('stackLog',{});
+function drawStackLog(){const days=Object.keys(stackLog).length;$('#tookStack').checked=!!stackLog[today];
+  $('#stackDay').textContent=days?'Day '+days+' of 30':'';
+  const p=stacks[focus][0];
+  $('#restock').innerHTML=days>=25?`<div class="reward"><b>${days>=30?'Time to restock':'Running low soon'}</b> · a 30-day supply runs out around day 30.<div class="row" style="margin-top:6px"><a class="btn" href="${Z+p[3]}" target="_blank" rel="noopener">Restock ${esc(p[0].split(' ').slice(0,3).join(' '))}</a></div></div>`:''}
+$('#tookStack').addEventListener('change',e=>{if(e.target.checked)stackLog[today]=1;else delete stackLog[today];if(Object.keys(stackLog).length>=31){stackLog={};stackLog[today]=1}save('stackLog',stackLog);drawStackLog();drawBadges()});
+
+/* ================= ACHIEVEMENTS ================= */
+function badgeList(){const wmin=log.reduce((a,x)=>a+x.min,0),hydr=Object.values(water).some(v=>v>=8),pro=Object.keys(food).some(k=>(food[k]||[]).reduce((a,x)=>a+x.p,0)>=targets().pro);
+  return [['1','First workout',log.length>=1],['7','7-day streak',st.n>=7],['30','30-day streak',st.n>=30],['10','10 workouts',log.length>=10],['300','300 workout min',wmin>=300],['P','Perfect day',perfect.n>=1],['M','10 meditations',med.n>=10],['100','100 mindful min',med.min>=100],['H','Hydration hero',hydr],['G','Protein goal hit',pro],['F','5 favorite mantras',favs.length>=5],['S','7 days of stack',Object.keys(stackLog).length>=7]]}
+function drawBadges(){const b=badgeList();$('#badges').innerHTML=b.map(x=>`<div class="bd ${x[2]?'on':''}"><b>${esc(x[0])}</b>${esc(x[1])}</div>`).join('')}
+
+/* ================= SHARE CARD ================= */
+let shareBlob=null;
+function makeCard(){const c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d');
+  g.fillStyle='#1a1128';g.fillRect(0,0,1080,1350);
+  const halo=g.createRadialGradient(540,380,60,540,380,330);halo.addColorStop(0,'rgba(255,122,107,.35)');halo.addColorStop(1,'rgba(255,122,107,0)');g.fillStyle=halo;g.fillRect(0,0,1080,800);
+  const o=g.createRadialGradient(490,320,10,540,380,190);o.addColorStop(0,'#fff6e8');o.addColorStop(.25,'#ffd9c2');o.addColorStop(.65,'#ff7a6b');o.addColorStop(1,'#b9445a');g.fillStyle=o;g.beginPath();g.arc(540,380,190,0,7);g.fill();
+  g.textAlign='center';g.fillStyle='#f1eafc';g.font='400 64px Georgia, serif';g.fillText((prof&&prof.name?prof.name+'’s':'My')+' progress',540,690);
+  const wd=weekDays().map(w=>w.k),stats=[[st.n,'day streak'],[log.filter(x=>wd.includes(x.d)).reduce((a,x)=>a+x.min,0),'workout min'],[med.min,'mindful min']];
+  stats.forEach((x,i)=>{const cx=220+i*320;g.fillStyle='#ff7a6b';g.font='700 96px Georgia, serif';g.fillText(String(x[0]),cx,860);g.fillStyle='#b9a9d6';g.font='600 34px sans-serif';g.fillText(x[1],cx,912)});
+  const m=favs[0]||allM[mi];g.fillStyle='#f1eafc';g.font='italic 44px Georgia, serif';
+  const words=('“'+m+'”').split(' ');let line='',y=1040;const lines=[];words.forEach(w=>{const t=line?line+' '+w:w;if(g.measureText(t).width>900){lines.push(line);line=w}else line=t});lines.push(line);lines.slice(0,3).forEach((l,i)=>g.fillText(l,540,y+i*58));
+  g.fillStyle='#c3b0ff';g.font='700 38px sans-serif';g.fillText('WellBeing',540,1290);
+  return c}
+$('#shareBtn').addEventListener('click',()=>{const c=makeCard();$('#shareImg').src=c.toDataURL('image/png');$('#shareM').hidden=false;shareBlob=null;try{c.toBlob(b=>shareBlob=b,'image/png')}catch(e){}
+  const can=!!(navigator.canShare&&window.File);$('#shareGo').classList.toggle('hide',!can)});
+$('#shareClose').addEventListener('click',()=>$('#shareM').hidden=true);
+$('#shareGo').addEventListener('click',async()=>{try{const f=new File([shareBlob],'my-progress.png',{type:'image/png'});if(navigator.canShare({files:[f]}))await navigator.share({files:[f],text:'My progress on WellBeing'});else throw 0}catch(e){$('#shareNote').textContent='Sharing isn\'t available here. Long-press the image to save it instead.'}});
+
+/* ================= BACKUP ================= */
+const BK=['streak','mixes','hp','favs','rep','wlog','steps','food','water','tgt','goals','perfect','focus','profile','med','checkin','stackLog'];
+$('#bkCopy').addEventListener('click',async()=>{const d={};BK.forEach(k=>{const v=load(k,undefined);if(v!==undefined)d[k]=v});const txt=JSON.stringify({wellbeing:1,d});$('#bkText').value=txt;
+  try{await navigator.clipboard.writeText(txt);$('#bkNote').textContent='Backup copied. Paste it into your notes.'}catch(e){$('#bkNote').textContent='Select the text below and copy it.'}});
+$('#bkLoad').addEventListener('click',()=>{try{const j=JSON.parse($('#bkText').value);if(!j||j.wellbeing!==1||typeof j.d!=='object')throw 0;Object.keys(j.d).forEach(k=>{if(BK.includes(k))save(k,j.d[k])});$('#bkNote').textContent='Restored. Reloading...';setTimeout(()=>location.reload(),800)}catch(e){$('#bkNote').textContent='That doesn\'t look like a WellBeing backup.'}});
+
 /* ================= TABS + INIT ================= */
 const views=['home','sound','med','mind','fit','food','comm'];
 function show(v){views.forEach(x=>$('#v-'+x).hidden=x!==v);document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});save('tab',v);window.scrollTo(0,0)}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 
-drawCats();drawPresets();setHP(headphones);syncC();showM();drawMcats();drawMlist();drawFavs();drawFill();drawRep();drawFit();drawFood();drawGoals();drawStack();drawStats();drawGroups();drawPat();drawCh();drawMed();show(load('tab','home'));
+drawCats();drawPresets();setHP(headphones);syncC();showM();drawMcats();drawMlist();drawFavs();drawFill();drawRep();drawFit();drawFood();drawGoals();drawStack();drawStats();drawGroups();drawPat();drawCh();drawMed();drawCI();drawStackLog();drawBadges();show(load('tab','home'));
 
 if(window.claude&&claude.use){
   claude.use('sample').then(s=>{sample=s;if(!s)$('#coachNote').textContent='The AI coach is coming in the next update.'}).catch(()=>{});
