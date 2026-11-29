@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>WellBeing</title>
+<title>AuraTuned</title>
 <meta name="theme-color" content="#1a1128">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="WellBeing">
+<meta name="apple-mobile-web-app-title" content="AuraTuned">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
@@ -628,7 +628,7 @@ function ac(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)(
   try{if(ctx.createMediaStreamDestination){const d=ctx.createMediaStreamDestination();bgEl=document.createElement('audio');bgEl.setAttribute('playsinline','');bgEl.srcObject=d.stream;out=d}}catch(e){out=ctx.destination;bgEl=null}
   master=ctx.createGain();master.gain.value=0;master.connect(out);bgGain=ctx.createGain();bgGain.gain.value=$('#bgvol').value/300;bgGain.connect(out)}
   ctx.resume();if(bgEl&&bgEl.paused){const pr=bgEl.play();if(pr&&pr.catch)pr.catch(()=>{})}return ctx}
-function mediaSession(p){try{if(!('mediaSession' in navigator))return;navigator.mediaSession.metadata=new MediaMetadata({title:p?p.n:'WellBeing',artist:p?p.d:'',album:'WellBeing'});
+function mediaSession(p){try{if(!('mediaSession' in navigator))return;navigator.mediaSession.metadata=new MediaMetadata({title:p?p.n:'AuraTuned',artist:p?p.d:'',album:'AuraTuned'});
   navigator.mediaSession.playbackState=p?'playing':'paused';
   navigator.mediaSession.setActionHandler('pause',()=>stopAll());navigator.mediaSession.setActionHandler('stop',()=>stopAll());
   navigator.mediaSession.setActionHandler('play',()=>{if(!cur)playCfg(sel!=null?allPresets()[sel]:presets[0])})}catch(e){}}
@@ -850,7 +850,7 @@ function summary(){const t=targets(),L=food[today]||[],wd=weekDays().map(w=>w.k)
 function drawChat(){$('#chat').innerHTML=chat.map(m=>`<div class="msg ${m.role==='user'?'me':'ai'}"></div>`).join('');[...$('#chat').children].forEach((el,i)=>el.textContent=chat[i].content);$('#chat').scrollTop=1e6}
 async function ask(q){q=q.trim();if(!q)return;if(!sample){$('#coachNote').textContent='Sign in to use your AI coach: tap Sign in at the top of Home.';return}
   chat.push({role:'user',content:q});chat.push({role:'assistant',content:'Thinking...'});drawChat();$('#coachGo').disabled=true;$('#coachIn').value='';
-  const sys='You are the friendly AI wellness coach inside a well-being app (mantras, binaural beats, workouts, food tracking, goals). Use the user data below to give specific, practical advice. Keep answers under 140 words, plain text, short lines or a short list. You are not a doctor: give general wellness guidance only, never diagnose, and suggest seeing a professional for medical issues. Never recommend eating under 1500 calories a day. If it fits naturally, you may suggest ONE product from storeProductsForFocus using "supports" wording only (never claims to treat, cure or prevent). USER DATA: '+summary();
+  const sys='You are the friendly AI wellness coach inside AuraTuned, a well-being app (mantras, binaural beats, workouts, food tracking, goals). Use the user data below to give specific, practical advice. Keep answers under 140 words, plain text, short lines or a short list. You are not a doctor: give general wellness guidance only, never diagnose, and suggest seeing a professional for medical issues. Never recommend eating under 1500 calories a day. If it fits naturally, you may suggest ONE product from storeProductsForFocus using "supports" wording only (never claims to treat, cure or prevent). USER DATA: '+summary();
   const msgs=chat.slice(0,-1).map((m,i)=>i===0?{role:'user',content:sys+'\n\nUSER: '+m.content}:m);
   try{const r=await sample(msgs,{cache:false,onText:({text})=>{chat[chat.length-1].content=text;drawChat()}});chat[chat.length-1].content=r.text||'No answer, try again.'}
   catch(e){chat[chat.length-1].content=e&&e.code==='rate_limited'?'The coach is busy. Try again in a minute.':e&&e.code==='upgrade'?'The AI coach is part of AI Coach Pro. Upgrade above to start chatting.':e&&e.code==='setup'?'Your AI coach is almost ready. Check back soon.':e&&e.code==='limit'?'You used all of today\'s coach messages. Try again tomorrow.':e&&e.code==='not_granted'?'Sign in to use your AI coach.':'Something went wrong. Try again.';}
@@ -1033,18 +1033,18 @@ function makeCard(){const c=document.createElement('canvas');c.width=1080;c.heig
   stats.forEach((x,i)=>{const cx=220+i*320;g.fillStyle='#ff7a6b';g.font='700 96px Georgia, serif';g.fillText(String(x[0]),cx,860);g.fillStyle='#b9a9d6';g.font='600 34px sans-serif';g.fillText(x[1],cx,912)});
   const m=favs[0]||allM[mi];g.fillStyle='#f1eafc';g.font='italic 44px Georgia, serif';
   const words=('“'+m+'”').split(' ');let line='',y=1040;const lines=[];words.forEach(w=>{const t=line?line+' '+w:w;if(g.measureText(t).width>900){lines.push(line);line=w}else line=t});lines.push(line);lines.slice(0,3).forEach((l,i)=>g.fillText(l,540,y+i*58));
-  g.fillStyle='#c3b0ff';g.font='700 38px sans-serif';g.fillText('WellBeing',540,1290);
+  g.fillStyle='#c3b0ff';g.font='700 38px sans-serif';g.fillText('AuraTuned',540,1290);
   return c}
 $('#shareBtn').addEventListener('click',()=>{const c=makeCard();$('#shareImg').src=c.toDataURL('image/png');$('#shareM').hidden=false;shareBlob=null;try{c.toBlob(b=>shareBlob=b,'image/png')}catch(e){}
   const can=!!(navigator.canShare&&window.File);$('#shareGo').classList.toggle('hide',!can)});
 $('#shareClose').addEventListener('click',()=>$('#shareM').hidden=true);
-$('#shareGo').addEventListener('click',async()=>{try{const f=new File([shareBlob],'my-progress.png',{type:'image/png'});if(navigator.canShare({files:[f]}))await navigator.share({files:[f],text:'My progress on WellBeing'});else throw 0}catch(e){$('#shareNote').textContent='Sharing isn\'t available here. Long-press the image to save it instead.'}});
+$('#shareGo').addEventListener('click',async()=>{try{const f=new File([shareBlob],'my-progress.png',{type:'image/png'});if(navigator.canShare({files:[f]}))await navigator.share({files:[f],text:'My progress on AuraTuned'});else throw 0}catch(e){$('#shareNote').textContent='Sharing isn\'t available here. Long-press the image to save it instead.'}});
 
 /* ================= BACKUP ================= */
 const BK=['streak','mixes','hp','favs','rep','wlog','steps','food','water','tgt','goals','perfect','focus','profile','med','checkin','stackLog','journal','myR','gym','ghist'];
 $('#bkCopy').addEventListener('click',async()=>{const d={};BK.forEach(k=>{const v=load(k,undefined);if(v!==undefined)d[k]=v});const txt=JSON.stringify({wellbeing:1,d});$('#bkText').value=txt;
   try{await navigator.clipboard.writeText(txt);$('#bkNote').textContent='Backup copied. Paste it into your notes.'}catch(e){$('#bkNote').textContent='Select the text below and copy it.'}});
-$('#bkLoad').addEventListener('click',()=>{try{const j=JSON.parse($('#bkText').value);if(!j||j.wellbeing!==1||typeof j.d!=='object')throw 0;Object.keys(j.d).forEach(k=>{if(BK.includes(k))save(k,j.d[k])});$('#bkNote').textContent='Restored. Reloading...';setTimeout(()=>location.reload(),800)}catch(e){$('#bkNote').textContent='That doesn\'t look like a WellBeing backup.'}});
+$('#bkLoad').addEventListener('click',()=>{try{const j=JSON.parse($('#bkText').value);if(!j||j.wellbeing!==1||typeof j.d!=='object')throw 0;Object.keys(j.d).forEach(k=>{if(BK.includes(k))save(k,j.d[k])});$('#bkNote').textContent='Restored. Reloading...';setTimeout(()=>location.reload(),800)}catch(e){$('#bkNote').textContent='That doesn\'t look like a AuraTuned backup.'}});
 
 /* ================= JOURNAL ================= */
 const prompts=['What would make tomorrow a great day?','What is one thing you are proud of today?','What drained your energy today, and what can you change?','Who helped you recently, and how?','What did you learn today?','What is one habit you want to build this week?','What are you avoiding, and what is one small step toward it?'];

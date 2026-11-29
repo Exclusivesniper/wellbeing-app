@@ -1,4 +1,4 @@
-/* WellBeing backend bridge: Supabase accounts, cloud sync, community and challenges.
+/* AuraTuned backend bridge: Supabase accounts, cloud sync, community and challenges.
    The app code talks to a small "claude.use(...)" style interface; this file backs it with Supabase. */
 (function () {
   const SB_URL = 'https://ifouqcxjqzlgqccoxzog.supabase.co';
