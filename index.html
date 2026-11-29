@@ -259,6 +259,7 @@ section[hidden],.hide{display:none!important}
       <div class="chips" id="cats" style="margin-bottom:10px"></div>
       <div class="presets" id="presets"></div>
       <p class="note" id="libCount"></p>
+      <p class="note">Healing and solfeggio frequencies are traditional sound practices for relaxation. They are not a medical treatment.</p>
     </div>
     <div class="card">
       <h2>Make your own frequency</h2>
@@ -570,6 +571,16 @@ const presets=[
  {c:'Solfeggio',n:'741 Hz',d:'Clarity',m:'pure',f:741,b:0},
  {c:'Solfeggio',n:'852 Hz',d:'Intuition',m:'pure',f:852,b:0},
  {c:'Solfeggio',n:'963 Hz',d:'Awakening',m:'pure',f:963,b:0},
+ {c:'Healing',n:'111 Hz',d:'Traditionally called the "holy frequency"',m:'pure',f:111,b:0},
+ {c:'Healing',n:'528 + Earth beat',d:'528 Hz with a 7.83 Hz Schumann beat',m:'binaural',f:528,b:7.83},
+ {c:'Healing',n:'432 Alpha',d:'432 Hz with a 10 Hz alpha beat',m:'binaural',f:432,b:10},
+ {c:'Healing',n:'Deep rest 285',d:'285 Hz with a 3 Hz delta beat',m:'binaural',f:285,b:3},
+ {c:'Healing',n:'Body rest 174',d:'174 Hz with a 2 Hz delta beat',m:'binaural',f:174,b:2},
+ {c:'Healing',n:'Earth pulse',d:'7.83 Hz Schumann pulse on 432 Hz, no headphones',m:'iso',f:432,b:7.83},
+ {c:'Healing',n:'Om + 528',d:'136.1 Hz Om tone with 528 Hz',m:'chord',fs:[136.1,528]},
+ {c:'Healing',n:'Heart chord',d:'528 Hz and 639 Hz together',m:'chord',fs:[528,639]},
+ {c:'Healing',n:'Chakra journey',d:'7 chakra tones, root to crown, 1 min each',m:'seq',fs:[396,417,528,639,741,852,963],step:60},
+ {c:'Healing',n:'Chakra journey (fast)',d:'7 chakra tones, 20 sec each',m:'seq',fs:[396,417,528,639,741,852,963],step:20},
  {c:'Golden ratio',n:'Golden sleep',d:'φ² 2.618 Hz beat on 144 Hz',m:'binaural',f:144,b:2.618},
  {c:'Golden ratio',n:'Golden calm',d:'φ⁴ 6.854 Hz beat on 233 Hz',m:'binaural',f:233,b:6.854},
  {c:'Golden ratio',n:'Golden focus',d:'φ⁵ 11.09 Hz beat on 233 Hz',m:'binaural',f:233,b:11.09},
@@ -592,7 +603,7 @@ const presets=[
  {c:'Noise',n:'Fan hum',d:'Low box-fan sound',m:'noise',nz:'fan'}];
 let mixes=load('mixes',[]);
 const allPresets=()=>presets.concat(mixes.map(x=>({...x,c:'My mixes'})));
-const cats=['All','Sleep','Relax','Focus','Energy','Meditate','Solfeggio','Golden ratio','Speaker','Noise','My mixes'];
+const cats=['All','Sleep','Relax','Focus','Energy','Meditate','Healing','Solfeggio','Golden ratio','Speaker','Noise','My mixes'];
 let cat='All',sel=null,headphones=load('hp',true);
 function drawCats(){$('#cats').innerHTML=cats.map(c=>`<button class="chip" aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}
 function drawPresets(){const list=allPresets().map((p,i)=>({p,i})).filter(o=>cat==='All'||o.p.c===cat);
@@ -639,6 +650,7 @@ function playCfg(p){
   if(mode==='binaural'){osc(p.f,p.w,master,-1,srcs);osc(p.f+p.b,p.w,master,1,srcs)}
   else if(mode==='iso'){const amp=ctx.createGain();amp.gain.value=0.5;amp.connect(master);osc(p.f,p.w,amp,null,srcs);const l=ctx.createOscillator();l.frequency.value=p.b;const lg=ctx.createGain();lg.gain.value=0.5;l.connect(lg).connect(amp.gain);l.start();srcs.push(l)}
   else if(mode==='pure'){osc(p.f,p.w,master,null,srcs)}
+  else if(mode==='seq'){const o=ctx.createOscillator();o.frequency.value=p.fs[0];const t0=ctx.currentTime;for(let i=1;i<600;i++){o.frequency.setTargetAtTime(p.fs[i%p.fs.length],t0+i*p.step,0.4)}o.connect(master);o.start();srcs.push(o)}
   else if(mode==='chord'){const g2=ctx.createGain();g2.gain.value=1/Math.sqrt(p.fs.length);g2.connect(master);p.fs.forEach(f=>osc(f,p.w,g2,null,srcs))}
   else noiseNode(p.nz,master,srcs);
   master.gain.linearRampToValueAtTime(vol(),t+1.5);
