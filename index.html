@@ -310,7 +310,8 @@ section[hidden],.hide{display:none!important}
   <section id="v-med" hidden>
     <div class="card" id="mPlayer" hidden>
       <div class="stat"><span id="mTitle"></span><span id="mLeft"></span></div>
-      <div class="orbwrap" style="height:170px"><div class="orb on" style="width:110px;height:110px;--p:6s"></div></div>
+      <div class="orbwrap" id="mOrb" style="height:170px"><div class="orb on" style="width:110px;height:110px;--p:6s"></div></div>
+      <div class="breath hide" id="mBreath" style="height:200px"><div class="bc" id="mCircle"></div><b id="mBtxt"></b></div>
       <p class="big" id="mLine" style="min-height:62px"></p>
       <div class="meter lav"><i id="mBar" style="width:0%"></i></div>
       <div class="row"><button class="pri grow" id="mPause">Pause</button><button id="mEnd">End</button></div>
@@ -319,7 +320,7 @@ section[hidden],.hide{display:none!important}
       <div class="stat"><span>Mindful minutes</span><span id="mTot">0</span></div>
       <p class="note" id="mSess" style="margin:4px 0 0"></p>
       <div class="row" style="margin-top:10px"><label class="row" style="gap:8px;font-weight:700"><input type="checkbox" class="chk" id="mVoice" checked> Voice guidance</label></div>
-      <p class="note">Voice reads each step out loud where your device supports it; the words always show on screen.</p>
+      <p class="note">The guide talks you through each step and breathes with you, counting every second. Change the voice under Mind, Voice.</p>
     </div>
     <div class="card">
       <h2>Guided meditations</h2>
@@ -330,6 +331,7 @@ section[hidden],.hide{display:none!important}
       <div class="chips" id="bPat"></div>
       <div class="breath"><div class="bc" id="bCircle"></div><b id="bTxt">Ready</b></div>
       <p class="note" id="bMantra" style="text-align:center;margin:0 0 10px"></p>
+      <div class="row" style="margin-bottom:10px;gap:16px"><label class="row" style="gap:8px;font-weight:700"><input type="checkbox" class="chk" id="bVoice" checked> Voice</label><label class="row" style="gap:8px;font-weight:700"><input type="checkbox" class="chk" id="bCount" checked> Count every second</label></div>
       <div class="row"><select id="bLen" style="width:auto"><option value="1">1 min</option><option value="3" selected>3 min</option><option value="5">5 min</option><option value="10">10 min</option></select><button class="pri grow" id="bGo">Start</button></div>
     </div>
     <div class="card">
@@ -1048,15 +1050,27 @@ if(window.requestAnimationFrame)requestAnimationFrame(figLoop);
 /* ================= BREATHING ================= */
 const pats=[{n:'Box 4-4-4-4',s:[4,4,4,4]},{n:'Relax 4-7-8',s:[4,7,8,0]},{n:'Calm 5-5',s:[5,0,5,0]},{n:'Energize 2-2',s:[2,0,2,0]}];
 let bp=0,bRun=null;
-const bLbl=['Breathe in','Hold','Breathe out','Hold'];
+const bLbl=['Breathe in','Hold','Breathe out','Hold'],NUMW=['','two','three','four','five','six','seven','eight','nine','ten'];
 function drawPat(){$('#bPat').innerHTML=pats.map((p,i)=>`<button class="chip" aria-pressed="${i===bp}" data-i="${i}">${p.n}</button>`).join('')}
 $('#bPat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;bp=+b.dataset.i;drawPat()});
-function bStep(){if(!bRun)return;if(Date.now()>=bRun.end){bStop(true);return}
-  let ph=bRun.ph;const s=pats[bp].s;while(s[ph%4]===0)ph++;ph=ph%4;const d=s[ph];
-  const c=$('#bCircle');c.style.transitionDuration=d+'s';c.style.transform=ph===0?'scale(2.2)':ph===2?'scale(1)':c.style.transform;
-  $('#bTxt').textContent=bLbl[ph];bRun.ph=ph+1;bRun.t=setTimeout(bStep,d*1000)}
-function bStop(done){if(!bRun)return;clearTimeout(bRun.t);bRun=null;$('#bGo').textContent='Start';$('#bTxt').textContent=done?'Nice work':'Ready';$('#bCircle').style.transform='scale(1)';if(done)bumpStreak()}
-$('#bGo').addEventListener('click',()=>{if(bRun)return bStop(false);bRun={ph:0,end:Date.now()+(+$('#bLen').value)*60000};$('#bGo').textContent='Stop';$('#bMantra').textContent=allM[mi];bStep()});
+/* Breath guide: runs a pattern second by second, moves the circle, speaks each phase and count. */
+function brPlay(o){const st={ph:-1,sec:0,cyc:0,paused:false,t:null,start:Date.now()};const s=o.s;
+  function nextPh(ph){let n=ph;do{n=(n+1)%4}while(s[n]===0);return n}
+  function tick(){if(st.paused)return;
+    if(st.ph<0||st.sec>=s[st.ph]){const np=st.ph<0?0:nextPh(st.ph);
+      if(st.ph>=0&&np===0&&!st.res){st.cyc++;if((o.cycles&&st.cyc>=o.cycles)||(o.end&&Date.now()>=o.end)){finish();return}}
+      st.res=false;st.ph=np;st.sec=0;const d=s[np];o.circle.style.transitionDuration=d+'s';
+      if(np===0)o.circle.style.transform='scale(2.2)';else if(np===2)o.circle.style.transform='scale(1)';
+      o.txt.textContent=bLbl[np];if(o.voice())speak(bLbl[np])}
+    else if(o.voice()&&o.count()&&NUMW[st.sec])speak(NUMW[st.sec]);
+    if(st.sec>0)o.txt.textContent=bLbl[st.ph]+' · '+(st.sec+1);
+    st.sec++;st.t=setTimeout(tick,1000)}
+  function finish(){clearTimeout(st.t);o.circle.style.transitionDuration='2s';o.circle.style.transform='scale(1)';if(o.done)o.done()}
+  tick();
+  return{stop(){clearTimeout(st.t);st.paused=true;o.circle.style.transform='scale(1)'},pause(){st.paused=true;clearTimeout(st.t)},resume(){if(!st.paused)return;st.paused=false;if(st.ph>=0){st.ph=(st.ph+3)%4;st.sec=99;st.res=true}tick()}}}
+function bStop(done){if(!bRun)return;bRun.g.stop();bRun=null;$('#bGo').textContent='Start';$('#bTxt').textContent=done?'Nice work':'Ready';$('#bCircle').style.transform='scale(1)';if(done){if($('#bVoice').checked)speak('Nice work.');bumpStreak()}else stopSpeak()}
+$('#bGo').addEventListener('click',()=>{if(bRun)return bStop(false);$('#bGo').textContent='Stop';$('#bMantra').textContent=allM[mi];
+  bRun={};bRun.g=brPlay({s:pats[bp].s,end:Date.now()+(+$('#bLen').value)*60000,circle:$('#bCircle'),txt:$('#bTxt'),voice:()=>$('#bVoice').checked,count:()=>$('#bCount').checked,done:()=>bStop(true)})});
 
 /* ================= PROFILE / ONBOARDING ================= */
 let prof=load('profile',null);
@@ -1086,16 +1100,19 @@ $('#chs').addEventListener('click',async e=>{const b=e.target.closest('button');
 function subCh(){if(!db)return;chList.forEach(c=>db.collection('challenges/'+c.id+'/members').onSnapshot(s=>{chData[c.id]=s.docs.map(x=>x.data());drawCh()},()=>{}))}
 
 /* ================= MEDITATE ================= */
+
+
 const L=(t,x)=>[t,x];
 const sessions=[
- {n:'Stress reset',d:'3 min · when you feel overwhelmed',min:3,bg:'Ocean waves',l:[L(0,'Sit comfortably and close your eyes.'),L(10,'Take a deep breath in through your nose... and slowly out through your mouth.'),L(30,'Notice where you feel tension. Your jaw, your shoulders, your hands.'),L(55,'With your next exhale, let that spot soften.'),L(80,'Breathe in for four... and out for six. Longer out-breaths tell your body it is safe.'),L(115,'Thoughts will come. Let them pass like cars on a road. You don\'t have to follow them.'),L(145,'Say to yourself: I am calm, clear and in control.'),L(165,'Take one more full breath. When you are ready, open your eyes.')]},
- {n:'Morning intention',d:'5 min · start the day with direction',min:5,bg:'432 Hz',l:[L(0,'Sit up tall. Feet on the floor. Eyes closed.'),L(12,'Take three slow breaths. Feel yourself waking up.'),L(45,'Ask yourself: what is the one thing that would make today a win?'),L(85,'Picture yourself doing it. See it done. Notice how good that feels.'),L(130,'Now pick one word for how you want to show up today. Focused. Patient. Bold.'),L(175,'Breathe that word in. Let it fill your chest.'),L(220,'Say to yourself: today I keep the promises I make to myself.'),L(265,'Open your eyes. Go get your win.')]},
+ {n:'Stress reset',d:'3 min · when you feel overwhelmed',min:3,bg:'Ocean waves',l:[L(0,'Sit comfortably and close your eyes.'),L(10,'Let\'s breathe together. In through your nose, out through your mouth.'),L(14,{br:[4,0,6,0],n:2}),L(30,'Notice where you feel tension. Your jaw, your shoulders, your hands.'),L(55,'With your next exhale, let that spot soften.'),L(78,'Breathe with me again. Longer out-breaths tell your body it is safe.'),L(84,{br:[4,0,6,0],n:4}),L(115,'Thoughts will come. Let them pass like cars on a road. You don\'t have to follow them.'),L(145,'Say to yourself: I am calm, clear and in control.'),L(165,'Take one more full breath. When you are ready, open your eyes.')]},
+ {n:'Morning intention',d:'5 min · start the day with direction',min:5,bg:'432 Hz',l:[L(0,'Sit up tall. Feet on the floor. Eyes closed.'),L(12,'Let\'s take three slow breaths together. Feel yourself waking up.'),L(17,{br:[4,0,4,0],n:3}),L(45,'Ask yourself: what is the one thing that would make today a win?'),L(85,'Picture yourself doing it. See it done. Notice how good that feels.'),L(130,'Now pick one word for how you want to show up today. Focused. Patient. Bold.'),L(175,'Breathe that word in. Let it fill your chest.'),L(220,'Say to yourself: today I keep the promises I make to myself.'),L(265,'Open your eyes. Go get your win.')]},
  {n:'Body scan',d:'8 min · release tension head to toe',min:8,bg:'Brown noise',l:[L(0,'Lie down or sit back. Let your eyes close.'),L(15,'Bring your attention to the top of your head. Just notice what is there.'),L(50,'Move down to your forehead and eyes. Let them go soft.'),L(85,'Your jaw. Let your teeth part slightly. Relax your tongue.'),L(120,'Your neck and shoulders. Let them drop away from your ears.'),L(160,'Your arms, all the way down to your fingertips. Heavy and relaxed.'),L(200,'Your chest and belly. Feel them rise and fall with each breath.'),L(245,'Your lower back and hips. Let the floor or chair hold you.'),L(290,'Your legs. Thighs, knees, calves. Heavy.'),L(335,'Your feet and toes. Notice any warmth or tingling.'),L(380,'Now feel your whole body at once, relaxed and breathing.'),L(440,'Slowly wiggle your fingers and toes. Open your eyes when you are ready.')]},
- {n:'Sleep wind-down',d:'10 min · drift off easier',min:10,bg:'Rain',l:[L(0,'Get comfortable in bed. Let your eyes close.'),L(15,'Breathe in for four... hold for seven... and out for eight.'),L(60,'Again. In for four... hold... and a long, slow breath out.'),L(110,'Today is done. Anything left can wait until tomorrow.'),L(160,'Let your body get heavy, sinking into the bed.'),L(220,'Picture a calm place. A beach, a cabin, a quiet field. Notice the details.'),L(290,'Hear the rain around you. Each drop helps you let go a little more.'),L(360,'Your breathing is slow and easy. Nothing to do, nowhere to be.'),L(440,'I rest so I can rise.'),L(520,'Let sleep come whenever it is ready.')]},
- {n:'Gratitude',d:'5 min · feel good about what you have',min:5,bg:'Deep meditation',l:[L(0,'Close your eyes and take a slow breath.'),L(15,'Think of one person you are grateful for. See their face.'),L(60,'Silently thank them for one specific thing.'),L(100,'Now think of something in your life you might take for granted. Your health, your home, a skill.'),L(150,'Feel how lucky you are to have it.'),L(190,'Think of one small good thing that happened today or yesterday.'),L(235,'Say to yourself: I have more than I need.'),L(270,'Carry this feeling with you. Open your eyes.')]},
- {n:'Focus before work',d:'5 min · clear your head and lock in',min:5,bg:'Calm focus',l:[L(0,'Sit up straight. Put your phone face down.'),L(12,'Breathe in for four, hold for four, out for four, hold for four.'),L(60,'Keep that box rhythm going.'),L(100,'Now picture the one task you will do first. Just one.'),L(140,'See yourself starting it. The first small step.'),L(185,'When your mind wanders, that is normal. Come back to the task.'),L(230,'Say to yourself: I finish what I start.'),L(270,'Open your eyes and begin right away.')]},
- {n:'Confidence boost',d:'5 min · before a big moment',min:5,bg:'Motivation',l:[L(0,'Stand or sit tall. Shoulders back. Chin up.'),L(12,'Take a powerful breath in... and let it out.'),L(40,'Remember a time you did something hard and came through.'),L(85,'Feel that version of you. That is still you.'),L(130,'Picture the moment ahead going well. You are calm, clear and strong.'),L(180,'Say it: I walk into every room like I belong there.'),L(220,'Say it again, like you mean it.'),L(260,'Open your eyes. You are ready.')]},
- {n:'Letting go',d:'7 min · release what is weighing on you',min:7,bg:'Ocean waves',l:[L(0,'Get comfortable and close your eyes.'),L(15,'Breathe slowly. Notice what has been on your mind.'),L(60,'Name it to yourself, without judging it.'),L(100,'Ask: is this something I can control right now?'),L(145,'If yes, pick one small step for later. If no, it is time to set it down.'),L(195,'Picture placing it in a box and putting the box on a shelf.'),L(245,'Breathe out and feel a little lighter.'),L(300,'Say to yourself: I let go of what I cannot change.'),L(360,'Take a final deep breath. Open your eyes.')]}];
+ {n:'Sleep wind-down',d:'10 min · drift off easier',min:10,bg:'Rain',l:[L(0,'Get comfortable in bed. Let your eyes close.'),L(12,'Let\'s breathe together. I will count every step with you.'),L(17,{br:[4,7,8,0],n:4}),L(110,'Today is done. Anything left can wait until tomorrow.'),L(160,'Let your body get heavy, sinking into the bed.'),L(220,'Picture a calm place. A beach, a cabin, a quiet field. Notice the details.'),L(290,'Hear the rain around you. Each drop helps you let go a little more.'),L(360,'Your breathing is slow and easy. Nothing to do, nowhere to be.'),L(440,'I rest so I can rise.'),L(520,'Let sleep come whenever it is ready.')]},
+ {n:'Gratitude',d:'5 min · feel good about what you have',min:5,bg:'Deep meditation',l:[L(0,'Close your eyes. Take two slow breaths with me.'),L(5,{br:[4,0,6,0],n:2}),L(15,'Think of one person you are grateful for. See their face.'),L(60,'Silently thank them for one specific thing.'),L(100,'Now think of something in your life you might take for granted. Your health, your home, a skill.'),L(150,'Feel how lucky you are to have it.'),L(190,'Think of one small good thing that happened today or yesterday.'),L(235,'Say to yourself: I have more than I need.'),L(270,'Carry this feeling with you. Open your eyes.')]},
+ {n:'Focus before work',d:'5 min · clear your head and lock in',min:5,bg:'Calm focus',l:[L(0,'Sit up straight. Put your phone face down.'),L(10,'Let\'s do box breathing together. I will count every step.'),L(15,{br:[4,4,4,4],n:4}),L(100,'Now picture the one task you will do first. Just one.'),L(140,'See yourself starting it. The first small step.'),L(185,'When your mind wanders, that is normal. Come back to the task.'),L(230,'Say to yourself: I finish what I start.'),L(270,'Open your eyes and begin right away.')]},
+ {n:'Confidence boost',d:'5 min · before a big moment',min:5,bg:'Motivation',l:[L(0,'Stand or sit tall. Shoulders back. Chin up.'),L(10,'Breathe with me. Big breath in, strong breath out.'),L(14,{br:[4,0,4,0],n:3}),L(40,'Remember a time you did something hard and came through.'),L(85,'Feel that version of you. That is still you.'),L(130,'Picture the moment ahead going well. You are calm, clear and strong.'),L(180,'Say it: I walk into every room like I belong there.'),L(220,'Say it again, like you mean it.'),L(260,'Open your eyes. You are ready.')]},
+ {n:'Letting go',d:'7 min · release what is weighing on you',min:7,bg:'Ocean waves',l:[L(0,'Get comfortable and close your eyes.'),L(12,'First, breathe with me.'),L(16,{br:[4,0,6,0],n:3}),L(50,'Now notice what has been on your mind.'),L(60,'Name it to yourself, without judging it.'),L(100,'Ask: is this something I can control right now?'),L(145,'If yes, pick one small step for later. If no, it is time to set it down.'),L(195,'Picture placing it in a box and putting the box on a shelf.'),L(245,'Breathe out and feel a little lighter.'),L(300,'Say to yourself: I let go of what I cannot change.'),L(360,'Take a final deep breath. Open your eyes.')]}];
+sessions.forEach(x=>{let sh=0;x.l.forEach((ln,i)=>{ln[0]+=sh;const b=ln[1];if(b&&b.br){const d=b.br.reduce((a,c)=>a+c,0)*b.n,end=ln[0]+d+3,nx=x.l[i+1];if(nx&&nx[0]+sh<end)sh+=end-(nx[0]+sh)}});x.extra=sh});
 let med=load('med',{min:0,n:0}),mRun=null;
 function drawMed(){$('#mTot').textContent=med.min;$('#mSess').textContent=med.n+(med.n===1?' session completed':' sessions completed');
   $('#mList').innerHTML=sessions.map((x,i)=>`<button data-i="${i}"><b>${esc(x.n)}</b><small>${esc(x.d)}</small></button>`).join('')}
@@ -1103,18 +1120,21 @@ function bell(){try{ac();const t=ctx.currentTime;[528,792].forEach((f,i)=>{const
 function say(text){if(!$('#mVoice').checked)return;speak(text,{rm:0.95})}
 function bgByName(n){return n?allPresets().find(p=>p.n===n):null}
 function startMed(cfg){if(mRun)endMed(false);const b=bgByName(cfg.bg);if(b)playCfg(b);
-  mRun={cfg,el:0,paused:false,li:-1,total:cfg.min*60};$('#mPlayer').hidden=false;$('#mTitle').textContent=cfg.n;$('#mPause').textContent='Pause';$('#mLine').textContent=cfg.l&&cfg.l.length?'':'Breathe and rest your attention on the sound.';
+  mRun={cfg,el:0,paused:false,li:-1,total:cfg.min*60+(cfg.extra||0),br:null};$('#mBreath').classList.add('hide');$('#mOrb').classList.remove('hide');$('#mPlayer').hidden=false;$('#mTitle').textContent=cfg.n;$('#mPause').textContent='Pause';$('#mLine').textContent=cfg.l&&cfg.l.length?'':'Breathe and rest your attention on the sound.';
   try{$('#mPlayer').scrollIntoView({behavior:'smooth'})}catch(e){}bell();mTick();mRun.t=setInterval(mTick,1000)}
 function mTick(){if(!mRun||mRun.paused)return;const r=mRun,c=r.cfg;
-  if(c.l){let k=-1;c.l.forEach((x,i)=>{if(r.el>=x[0])k=i});if(k!==r.li){r.li=k;if(k>=0){$('#mLine').textContent=c.l[k][1];say(c.l[k][1])}}}
+  if(c.l){let k=-1;c.l.forEach((x,i)=>{if(r.el>=x[0])k=i});if(k!==r.li){r.li=k;if(k>=0){const x=c.l[k][1];if(r.br){r.br.stop();r.br=null}
+      if(x&&x.br){$('#mLine').textContent='Breathe with me';$('#mOrb').classList.add('hide');$('#mBreath').classList.remove('hide');
+        r.br=brPlay({s:x.br,cycles:x.n,circle:$('#mCircle'),txt:$('#mBtxt'),voice:()=>$('#mVoice').checked,count:()=>true,done:()=>{if(mRun)mRun.br=null;$('#mBreath').classList.add('hide');$('#mOrb').classList.remove('hide');$('#mLine').textContent=''}})}
+      else{$('#mBreath').classList.add('hide');$('#mOrb').classList.remove('hide');$('#mLine').textContent=x;say(x)}}}}
   if(c.bellEvery&&r.el>0&&r.el%(c.bellEvery*60)===0)bell();
   const left=r.total-r.el;$('#mLeft').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');$('#mBar').style.width=r.el/r.total*100+'%';
   if(r.el>=r.total)return endMed(true);r.el++}
-function endMed(done){if(!mRun)return;clearInterval(mRun.t);const mins=Math.round(mRun.el/60);if(mins>=1){med.min+=mins;if(done)med.n++;save('med',med);bumpStreak()}
+function endMed(done){if(!mRun)return;clearInterval(mRun.t);if(mRun.br){mRun.br.stop();mRun.br=null}$('#mBreath').classList.add('hide');$('#mOrb').classList.remove('hide');const mins=Math.round(mRun.el/60);if(mins>=1){med.min+=mins;if(done)med.n++;save('med',med);bumpStreak()}
   if(mRun.cfg.bg)stopAll();stopSpeak();
   if(done){bell();$('#mLine').textContent='Session complete. Take that calm with you.'}mRun=null;setTimeout(()=>{if(!mRun)$('#mPlayer').hidden=true},done?4000:0);drawMed()}
 $('#mList').addEventListener('click',e=>{const b=e.target.closest('button');if(b)startMed(sessions[+b.dataset.i])});
-$('#mPause').addEventListener('click',()=>{if(!mRun)return;mRun.paused=!mRun.paused;$('#mPause').textContent=mRun.paused?'Resume':'Pause';if(mRun.paused){stopSpeak()}});
+$('#mPause').addEventListener('click',()=>{if(!mRun)return;mRun.paused=!mRun.paused;$('#mPause').textContent=mRun.paused?'Resume':'Pause';if(mRun.paused){stopSpeak();if(mRun.br)mRun.br.pause()}else if(mRun.br)mRun.br.resume()});
 $('#mEnd').addEventListener('click',()=>endMed(false));
 $('#uGo').addEventListener('click',()=>startMed({n:'Silent meditation',min:+$('#uMin').value,bg:$('#uBg').value,bellEvery:+$('#uBell').value,l:null}));
 
