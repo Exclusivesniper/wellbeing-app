@@ -101,6 +101,9 @@ a.btn{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;bord
 .post .who{font-weight:800}
 .post .meta{font-size:13px;color:var(--soft)}
 .post p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.fs-ring{position:relative;width:190px;height:190px;margin:4px auto}.fs-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.fs-bg{fill:none;stroke:var(--line);stroke-width:10}.fs-fg{fill:none;stroke:var(--acc);stroke-width:10;stroke-linecap:round;stroke-dasharray:326.7;stroke-dashoffset:326.7;transition:stroke-dashoffset .6s}
+.fs-mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.fs-mid b{font:400 34px/1 "DM Serif Display",Georgia,serif}.fs-mid small{color:var(--soft);font-size:13px;margin-top:4px}
 .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--fld);border:1px solid var(--line);color:var(--soft)}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
 nav div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;width:100%;max-width:600px}
@@ -380,6 +383,44 @@ section[hidden],.hide{display:none!important}
       <p class="note" id="jNote"></p>
       <details><summary><b>Past entries</b></summary><ul class="list" id="jHist"></ul></details>
     </div>
+    <div class="card" id="lucidCard">
+      <h2>Lucid dreaming</h2>
+      <p class="note" style="margin-top:0">A lucid dream is when you realize you're dreaming while you're still in the dream. These are popular practice techniques; results vary from person to person.</p>
+      <div class="chips" id="ldTabs" style="margin:8px 0 12px"><button class="chip" data-t="j" aria-pressed="true">Dream journal</button><button class="chip" data-t="r" aria-pressed="false">Reality checks</button><button class="chip" data-t="n" aria-pressed="false">Tonight</button></div>
+      <div id="ldJ">
+        <label class="l" for="ldText">What did you dream?</label>
+        <textarea id="ldText" maxlength="3000" placeholder="Write it down right after you wake up, even small bits."></textarea>
+        <div class="g2" style="margin-top:8px"><div><label class="l" for="ldClar">How clear?</label><select id="ldClar"><option value="1">1 · faint</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5 · vivid</option></select></div>
+        <div><label class="l" for="ldSigns">Dream signs</label><input type="text" id="ldSigns" maxlength="120" placeholder="flying, old school, my dog"></div></div>
+        <label class="row" style="gap:8px;font-weight:700;margin-top:8px"><input type="checkbox" class="chk" id="ldLucid"> I knew I was dreaming</label>
+        <div class="row" style="margin-top:8px"><button class="pri grow" id="ldSave">Save dream</button></div>
+        <div class="g2" style="margin-top:12px"><div class="stat"><span>Dreams</span><span id="ldN">0</span></div><div class="stat"><span>Lucid</span><span id="ldL">0</span></div></div>
+        <p class="note" id="ldTop"></p>
+        <details><summary><b>My dreams</b></summary><ul class="list" id="ldList"></ul></details>
+      </div>
+      <div id="ldR" class="hide">
+        <p class="big" id="rcTip"></p>
+        <div class="row"><button class="pri grow" id="rcDo">I did a reality check</button><button id="rcNext">Another check</button></div>
+        <div class="stat" style="margin-top:10px"><span>Today</span><span id="rcCount">0 / 10</span></div>
+        <div class="meter lav"><i id="rcBar" style="width:0%"></i></div>
+        <label class="l" for="rcEvery">Remind me while the app is open</label>
+        <select id="rcEvery"><option value="0">Off</option><option value="20">Every 20 min</option><option value="45">Every 45 min</option><option value="90">Every 90 min</option></select>
+        <p class="note">Ask yourself "am I dreaming?" and really check. The habit carries into your dreams.</p>
+      </div>
+      <div id="ldN2" class="hide">
+        <label class="l" for="ldInt">Tonight's intention</label>
+        <input type="text" id="ldInt" maxlength="140" placeholder="Next time I'm dreaming, I'll remember I'm dreaming.">
+        <div class="row" style="margin-top:10px"><button class="pri grow" id="mildGo">Start guided MILD (5 min)</button></div>
+        <p class="note">MILD: as you fall asleep, replay a recent dream and picture yourself realizing it's a dream. The guide walks you through it.</p>
+        <h3>Wake back to bed</h3>
+        <p class="note" style="margin-top:0">Plays a sleep sound, wakes you gently later in the night, then guides you back to sleep with your intention. Leave the app open (screen can be off).</p>
+        <div class="g2"><div><label class="l" for="wbHrs">Wake me after</label><select id="wbHrs"><option value="4.5">4.5 hours</option><option value="5" selected>5 hours</option><option value="5.5">5.5 hours</option><option value="6">6 hours</option></select></div>
+        <div><label class="l" for="wbSnd">Sleep sound</label><select id="wbSnd"></select></div></div>
+        <div class="row" style="margin-top:10px"><button class="pri grow" id="wbGo">Start wake back to bed</button></div>
+        <p class="note" id="wbNote"></p>
+        <p class="note">If you have a sleep condition, check with a doctor before waking yourself during the night.</p>
+      </div>
+    </div>
     <div class="card">
       <h2>Mantra library</h2>
       <div class="chips" id="mcats" style="margin-bottom:8px"></div>
@@ -489,6 +530,18 @@ section[hidden],.hide{display:none!important}
       <div class="stat" style="margin-top:8px"><span>Protein</span><span id="fPro">0 / 0 g</span></div>
       <div class="meter lav"><i id="fProBar" style="width:0%"></i></div>
       <h3>Water</h3><div class="glass" id="glass"></div>
+    </div>
+    <div class="card" id="fastCard">
+      <h2>Fasting</h2>
+      <div class="chips" id="fsPlans" style="margin-bottom:10px"></div>
+      <div class="fs-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="fs-bg"/><circle cx="60" cy="60" r="52" class="fs-fg" id="fsArc"/></svg>
+        <div class="fs-mid"><b id="fsTime">0:00</b><small id="fsSub">Not fasting</small></div></div>
+      <p class="note" id="fsPhase" style="text-align:center;margin:6px 0 10px"></p>
+      <div class="row"><button class="pri grow" id="fsGo">Start fast</button><button id="fsEdit">Edit start</button></div>
+      <div id="fsEditW" class="hide" style="margin-top:8px"><label class="l" for="fsStartIn">Fast started at</label><input type="datetime-local" id="fsStartIn"><div class="row" style="margin-top:6px"><button class="pri grow" id="fsEditSave">Save start time</button></div></div>
+      <div class="g2" style="margin-top:12px"><div class="stat"><span>Fasts done</span><span id="fsN">0</span></div><div class="stat"><span>Longest</span><span id="fsLong">0h</span></div></div>
+      <details style="margin-top:8px"><summary><b>Past fasts</b></summary><ul class="list" id="fsHist"></ul></details>
+      <p class="note" style="margin-top:10px">Drink plenty of water. Don't fast if you're pregnant or nursing, under 18, have diabetes or a history of eating disorders, and check with your doctor before starting. Stop if you feel unwell.</p>
     </div>
     <div class="card">
       <h2>Recommendations</h2>
@@ -979,7 +1032,7 @@ function drawStats(){if(typeof drawBadges==='function'&&$('#badges').innerHTML)d
 /* ================= AI COACH ================= */
 let sample=null,chat=[];
 function summary(){const t=targets(),L=food[today]||[],wd=weekDays().map(w=>w.k);
-  return JSON.stringify({today:new Date().toLocaleString('en-US'),streakDays:st.n,goals:goals.map(g=>({goal:g.t,doneToday:g.d===today})),workoutsThisWeek:log.filter(x=>wd.includes(x.d)).map(x=>({type:x.type,min:x.min,day:x.d})),stepsToday:stepsDay[today]||0,foodToday:L,caloriesToday:L.reduce((a,x)=>a+x.c,0),proteinToday:L.reduce((a,x)=>a+x.p,0),targets:t,goal:tgt.g,waterGlasses:water[today]||0,favoriteMantras:favs.slice(0,5),mindfulMinutesTotal:load('med',{min:0}).min,checkinsThisWeek:Object.fromEntries(Object.entries(load('checkin',{})).filter(([k])=>weekDays().some(w=>w.k===k))),stackDaysTaken:Object.keys(load('stackLog',{})).length,gymSetsThisWeek:load('gym',[]).filter(x=>weekDays().some(w=>w.k===x.d)).map(x=>({ex:x.ex,w:x.w,r:x.r,s:x.s})).slice(0,30),journalToday:(load('journal',{})[today]||null),meditationsAvailable:sessions.map(x=>x.n),focusArea:focus,storeProductsForFocus:stacks[focus].map(p=>p[0])})}
+  return JSON.stringify({today:new Date().toLocaleString('en-US'),streakDays:st.n,goals:goals.map(g=>({goal:g.t,doneToday:g.d===today})),workoutsThisWeek:log.filter(x=>wd.includes(x.d)).map(x=>({type:x.type,min:x.min,day:x.d})),stepsToday:stepsDay[today]||0,foodToday:L,caloriesToday:L.reduce((a,x)=>a+x.c,0),proteinToday:L.reduce((a,x)=>a+x.p,0),targets:t,goal:tgt.g,waterGlasses:water[today]||0,favoriteMantras:favs.slice(0,5),mindfulMinutesTotal:load('med',{min:0}).min,checkinsThisWeek:Object.fromEntries(Object.entries(load('checkin',{})).filter(([k])=>weekDays().some(w=>w.k===k))),stackDaysTaken:Object.keys(load('stackLog',{})).length,gymSetsThisWeek:load('gym',[]).filter(x=>weekDays().some(w=>w.k===x.d)).map(x=>({ex:x.ex,w:x.w,r:x.r,s:x.s})).slice(0,30),journalToday:(load('journal',{})[today]||null),meditationsAvailable:sessions.map(x=>x.n),focusArea:focus,fasting:fast.cur?{hoursSoFar:+((Date.now()-fast.cur.start)/36e5).toFixed(1),goalHours:fast.cur.goal}:null,fastsLast7:fast.hist.filter(x=>Date.now()-x.e<7*864e5).length,dreamsLogged:dreams.length,lucidDreams:dreams.filter(d=>d.l).length,storeProductsForFocus:stacks[focus].map(p=>p[0])})}
 function drawChat(){$('#chat').innerHTML=chat.map(m=>`<div class="msg ${m.role==='user'?'me':'ai'}"></div>`).join('');[...$('#chat').children].forEach((el,i)=>el.textContent=chat[i].content);$('#chat').scrollTop=1e6}
 async function ask(q){q=q.trim();if(!q)return;if(!sample){$('#coachNote').textContent='Sign in to use your AI coach: tap Sign in at the top of Home.';return}
   chat.push({role:'user',content:q});chat.push({role:'assistant',content:'Thinking...'});drawChat();$('#coachGo').disabled=true;$('#coachIn').value='';
@@ -1202,7 +1255,7 @@ $('#shareClose').addEventListener('click',()=>$('#shareM').hidden=true);
 $('#shareGo').addEventListener('click',async()=>{try{const f=new File([shareBlob],'my-progress.png',{type:'image/png'});if(navigator.canShare({files:[f]}))await navigator.share({files:[f],text:'My progress on AuraTuned'});else throw 0}catch(e){$('#shareNote').textContent='Sharing isn\'t available here. Long-press the image to save it instead.'}});
 
 /* ================= BACKUP ================= */
-const BK=['streak','brOpt','voice','mDis','mixes','hp','favs','rep','wlog','steps','food','water','tgt','goals','perfect','focus','profile','med','checkin','stackLog','journal','myR','gym','ghist'];
+const BK=['streak','fast','dreams','rc','ldInt','rcEvery','wbSnd','brOpt','voice','mDis','mixes','hp','favs','rep','wlog','steps','food','water','tgt','goals','perfect','focus','profile','med','checkin','stackLog','journal','myR','gym','ghist'];
 $('#bkCopy').addEventListener('click',async()=>{const d={};BK.forEach(k=>{const v=load(k,undefined);if(v!==undefined)d[k]=v});const txt=JSON.stringify({wellbeing:1,d});$('#bkText').value=txt;
   try{await navigator.clipboard.writeText(txt);$('#bkNote').textContent='Backup copied. Paste it into your notes.'}catch(e){$('#bkNote').textContent='Select the text below and copy it.'}});
 /* Merge a backup into what is already here: lists are combined without duplicates, day-by-day logs are combined, counters keep the higher value. */
@@ -1223,6 +1276,64 @@ function drawJ(){const e=jr[today]||{g:['','',''],r:''};document.querySelectorAl
   const ks=Object.keys(jr).filter(k=>k!==today).sort((a,b)=>(jr[b].ts||0)-(jr[a].ts||0)).slice(0,10);
   $('#jHist').innerHTML=ks.map(k=>`<li><span class="t"><b>${esc(k)}</b><br>${jr[k].g.filter(Boolean).map(x=>'· '+esc(x)).join('<br>')}${jr[k].r?'<br><i>'+esc(jr[k].r)+'</i>':''}</span></li>`).join('')||'<li><span class="t note">Your saved entries show here.</span></li>'}
 $('#jSave').addEventListener('click',()=>{const g=[...document.querySelectorAll('.jg')].map(x=>x.value.trim());const r=$('#jR').value.trim();if(!g.some(Boolean)&&!r)return;jr[today]={g,r,ts:Date.now()};save('journal',jr);bumpStreak();$('#jNote').textContent='Saved.';drawJ()});
+
+
+/* ================= FASTING ================= */
+const FS_PLANS=[12,14,16,18,20];let fast=load('fast',{plan:16,cur:null,hist:[]});
+const hm=ms=>{const m=Math.max(0,Math.floor(ms/60000));return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
+const tfmt=t=>new Date(t).toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'});
+function fsPhase(h,g){if(h>=g)return 'Goal reached. Nice work. End your fast when you\'re ready.';const left=g-h;if(h<4)return 'Settling in. Water, black coffee or plain tea are fine.';if(left<=2)return 'Home stretch: under 2 hours to go.';if(h<g/2)return 'Keep going. Stay busy and keep sipping water.';return 'Past halfway. You\'ve got this.'}
+function drawFast(){const g=fast.plan;$('#fsPlans').innerHTML=FS_PLANS.map(p=>`<button class="chip" aria-pressed="${p===g}" data-p="${p}">${p}:${24-p}</button>`).join('');
+  const c=fast.cur,arc=$('#fsArc');
+  if(c){const ms=Date.now()-c.start,h=ms/36e5,pct=Math.min(1,h/c.goal);$('#fsTime').textContent=hm(ms);$('#fsSub').textContent=h>=c.goal?'Goal reached':(hm(c.goal*36e5-ms)+' to go');arc.style.strokeDashoffset=326.7*(1-pct);
+    $('#fsPhase').textContent=fsPhase(h,c.goal)+' Eating window opens '+tfmt(c.start+c.goal*36e5)+'.';$('#fsGo').textContent='End fast';$('#fsEdit').hidden=false;
+    if(h>=c.goal&&!c.rang){c.rang=1;save('fast',fast);try{bell()}catch(e){}}}
+  else{$('#fsTime').textContent='0:00';$('#fsSub').textContent='Not fasting';arc.style.strokeDashoffset=326.7;$('#fsPhase').textContent='Pick a plan, then tap Start when you finish your last meal.';$('#fsGo').textContent='Start fast';$('#fsEdit').hidden=true;$('#fsEditW').classList.add('hide')}
+  const hs=fast.hist;$('#fsN').textContent=hs.filter(x=>(x.e-x.s)/36e5>=x.goal).length;$('#fsLong').textContent=(hs.length?Math.max(...hs.map(x=>(x.e-x.s)/36e5)):0).toFixed(1).replace(/\.0$/,'')+'h';
+  $('#fsHist').innerHTML=hs.length?hs.slice(0,10).map((x,i)=>{const h=(x.e-x.s)/36e5;return `<li><span class="t">${esc(tfmt(x.s))} · <b>${h.toFixed(1)}h</b> of ${x.goal}h ${h>=x.goal?'✓':''}</span><button class="x" data-i="${i}">Delete</button></li>`}).join(''):'<li><span class="t note">No fasts yet.</span></li>'}
+$('#fsPlans').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fast.plan=+b.dataset.p;if(fast.cur){fast.cur.goal=fast.plan;fast.cur.rang=0}save('fast',fast);drawFast()});
+$('#fsGo').addEventListener('click',()=>{if(fast.cur){const c=fast.cur,h=(Date.now()-c.start)/36e5;if(h<c.goal&&!confirmEnd())return;fast.hist.unshift({s:c.start,e:Date.now(),goal:c.goal});fast.hist=fast.hist.slice(0,60);fast.cur=null;if(h>=c.goal)bumpStreak()}else fast.cur={start:Date.now(),goal:fast.plan};save('fast',fast);drawFast()});
+let fsArm=0;function confirmEnd(){if(Date.now()-fsArm<4000)return true;fsArm=Date.now();$('#fsGo').textContent='Tap again to end early';setTimeout(()=>{if(fast.cur)$('#fsGo').textContent='End fast'},4000);return false}
+$('#fsEdit').addEventListener('click',()=>{const w=$('#fsEditW');w.classList.toggle('hide');if(fast.cur){const d=new Date(fast.cur.start-new Date().getTimezoneOffset()*6e4);$('#fsStartIn').value=d.toISOString().slice(0,16)}});
+$('#fsEditSave').addEventListener('click',()=>{const v=new Date($('#fsStartIn').value).getTime();if(!fast.cur||!v||v>Date.now()||Date.now()-v>48*36e5)return;fast.cur.start=v;fast.cur.rang=0;save('fast',fast);$('#fsEditW').classList.add('hide');drawFast()});
+$('#fsHist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fast.hist.splice(+b.dataset.i,1);save('fast',fast);drawFast()});
+setTimeout(drawFast,0);setInterval(()=>{if(fast.cur&&!document.hidden)drawFast()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)drawFast()});
+
+/* ================= LUCID DREAMING ================= */
+let dreams=load('dreams',[]),rc=load('rc',{}),ldInt=load('ldInt','');
+const RC_TIPS=['Look at your hands. Count your fingers.','Read a line of text, look away, then read it again. Did it change?','Pinch your nose and try to breathe through it.','Push a finger against your palm. Does it go through?','Look at a clock, look away, look back. Same time?','Flip a light switch. Did it work like it should?','Ask: how did I get here? Can you remember the last few minutes?'];
+let rcI=Math.floor(Math.random()*RC_TIPS.length);
+function ldTab(t){['j','r','n'].forEach(k=>{$('#'+(k==='n'?'ldN2':'ld'+k.toUpperCase())).classList.toggle('hide',k!==t)});$('#ldTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))}
+$('#ldTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ldTab(b.dataset.t)});
+function drawDreams(){$('#ldN').textContent=dreams.length;$('#ldL').textContent=dreams.filter(d=>d.l).length;
+  const cnt={};dreams.forEach(d=>(d.s||[]).forEach(x=>{cnt[x]=(cnt[x]||0)+1}));const top=Object.entries(cnt).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  $('#ldTop').textContent=top.length?'Your most common dream signs: '+top.map(x=>x[0]+' ('+x[1]+')').join(', ')+'. When you notice one, do a reality check.':'';
+  $('#ldList').innerHTML=dreams.length?dreams.slice(0,30).map((d,i)=>`<li style="display:block"><div class="stat" style="font-weight:700"><span>${esc(new Date(d.t).toLocaleDateString('en-US',{month:'short',day:'numeric'}))}${d.l?' · <span class="tag">lucid</span>':''}</span><button class="x" data-i="${i}">Delete</button></div><div style="margin-top:4px;white-space:pre-wrap">${esc(d.x)}</div>${(d.s||[]).length?`<div class="note">Signs: ${esc(d.s.join(', '))} · clarity ${d.c}/5</div>`:`<div class="note">Clarity ${d.c}/5</div>`}</li>`).join(''):'<li><span class="t note">No dreams logged yet.</span></li>'}
+$('#ldSave').addEventListener('click',()=>{const x=$('#ldText').value.trim();if(!x)return;dreams.unshift({t:Date.now(),x,c:+$('#ldClar').value,l:$('#ldLucid').checked,s:$('#ldSigns').value.split(',').map(v=>v.trim().toLowerCase()).filter(Boolean).slice(0,8)});dreams=dreams.slice(0,300);save('dreams',dreams);$('#ldText').value='';$('#ldSigns').value='';$('#ldLucid').checked=false;bumpStreak();drawDreams()});
+$('#ldList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dreams.splice(+b.dataset.i,1);save('dreams',dreams);drawDreams()});
+function drawRc(){const n=rc[today]||0;$('#rcTip').textContent=RC_TIPS[rcI];$('#rcCount').textContent=n+' / 10';$('#rcBar').style.width=Math.min(100,n*10)+'%'}
+$('#rcDo').addEventListener('click',()=>{rc[today]=(rc[today]||0)+1;const keep={};Object.keys(rc).slice(-30).forEach(k=>keep[k]=rc[k]);rc=keep;save('rc',rc);rcI=(rcI+1)%RC_TIPS.length;drawRc()});
+$('#rcNext').addEventListener('click',()=>{rcI=(rcI+1)%RC_TIPS.length;drawRc()});
+let rcTimer=null;function rcArm(){clearInterval(rcTimer);const m=+$('#rcEvery').value;save('rcEvery',m);if(m)rcTimer=setInterval(()=>{try{bell()}catch(e){}rcI=(rcI+1)%RC_TIPS.length;drawRc();$('#rcTip').textContent='Reality check! '+RC_TIPS[rcI]},m*60000)}
+$('#rcEvery').addEventListener('change',rcArm);
+$('#ldInt').addEventListener('change',()=>{ldInt=$('#ldInt').value.trim();save('ldInt',ldInt)});
+const intent=()=>($('#ldInt').value.trim()||'Next time I\'m dreaming, I\'ll remember I\'m dreaming.');
+let mildT=[];function mildStop(){mildT.forEach(clearTimeout);mildT=[];$('#mildGo').textContent='Start guided MILD (5 min)'}
+function mildRun(after){mildStop();const lines=[[0,'Get comfortable and let your eyes close. Take a slow breath in... and let it go.'],[12,'Think back to a recent dream. Pick one moment from it, any moment.'],[35,'Picture that moment as clearly as you can. Where are you? What do you see?'],[65,'Now imagine you notice something strange, and you realize: I\'m dreaming.'],[95,'Feel how that would feel. Calm, clear, and aware.'],[125,'Silently repeat your intention: '+intent()],[170,intent()],[215,'Let yourself drift. Each time a thought comes, return to your intention.'],[260,intent()],[300,'Let go now and drift off to sleep.']];
+  $('#mildGo').textContent='Stop guide';lines.forEach(([s,t])=>mildT.push(setTimeout(()=>speak(t,{rm:0.9}),s*1000)));mildT.push(setTimeout(()=>{mildStop();if(after)after()},310000))}
+$('#mildGo').addEventListener('click',()=>{if(mildT.length)return mildStop();mildRun()});
+function drawWbSounds(){const sel=$('#wbSnd');if(!sel)return;const ps=allPresets().filter(p=>['Sleep','Noise','Relax','My mixes'].includes(p.c));const keep=load('wbSnd','Deep sleep');sel.innerHTML='<option value="">No sound</option>'+ps.map(p=>`<option value="${esc(p.n)}">${esc(p.n)}</option>`).join('');sel.value=ps.some(p=>p.n===keep)?keep:''}
+let wb=null;
+function chimesAt(sec){try{ac();const t0=ctx.currentTime+sec;[0,20,40,60].forEach((d,k)=>[396,528,660].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=t0+d+i*.25,v=(.03+.03*k)*(i?.6:1);o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.05);g.gain.exponentialRampToValueAtTime(0.0001,t+5);o.connect(g).connect(out||ctx.destination);o.start(t);o.stop(t+5.1);(wb?wb.nodes:[]).push(o)}))}catch(e){}}
+function wbStop(msg){if(!wb)return;clearTimeout(wb.t);(wb.nodes||[]).forEach(o=>{try{o.stop()}catch(e){}});wb=null;mildStop();$('#wbGo').textContent='Start wake back to bed';$('#wbNote').textContent=msg||''}
+$('#wbGo').addEventListener('click',()=>{if(wb){stopAll();return wbStop('Stopped.')}
+  const hrs=+$('#wbHrs').value,name=$('#wbSnd').value;save('wbSnd',name);const p=name?allPresets().find(x=>x.n===name):null;
+  ac();if(ctx.state==='suspended')ctx.resume();if(p)playCfg(p);
+  wb={nodes:[],at:Date.now()+hrs*36e5};chimesAt(hrs*3600);
+  $('#wbGo').textContent='Stop';$('#wbNote').textContent='Wake-up set for '+new Date(wb.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'. Sleep well.';
+  wb.t=setTimeout(()=>{if(!wb)return;$('#wbNote').textContent='Stay up for a few minutes, think about your dreams, then lie back down.';
+    wb.t=setTimeout(()=>{if(!wb)return;speak('Welcome back. Get comfortable. Let\'s set your intention.',{rm:0.9});mildRun(()=>wbStop('Sweet dreams.'))},5*60000)},hrs*36e5+30000)});
+setTimeout(()=>{$('#ldInt').value=ldInt;$('#rcEvery').value=String(load('rcEvery',0));rcArm();drawDreams();drawRc();drawWbSounds()},0);
 
 /* ================= MANTRA BUILDER ================= */
 let mb=null;
