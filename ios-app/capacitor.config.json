@@ -1,0 +1,7 @@
+{
+  "appId": "com.auratuned.app",
+  "appName": "AuraTuned",
+  "webDir": "www",
+  "backgroundColor": "#1a1128",
+  "ios": { "contentInset": "always", "backgroundColor": "#1a1128" }
+}
