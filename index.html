@@ -1587,28 +1587,28 @@ function nrDrawCats(){$('#nrCats').innerHTML=NR_CATS.map(c=>`<button class="chip
 function nrLoadLeaflet(){return new Promise((res,rej)=>{if(window.L)return res();const l=document.createElement('link');l.rel='stylesheet';l.href='vendor/leaflet/leaflet.css';document.head.appendChild(l);const s=document.createElement('script');s.src='vendor/leaflet/leaflet.js';s.onload=()=>res();s.onerror=()=>rej();document.head.appendChild(s)})}
 function nrEnsureMap(){if(!nr.mapP)nr.mapP=nrMakeMap();return nr.mapP}
 async function nrMakeMap(){try{await nrLoadLeaflet()}catch(e){nr.mapP=null;$('#nrMap').textContent='The map works on auratuned.com and in the AuraTuned app.';return false}
-  $('#nrMap').textContent='';nr.map=L.map('nrMap',{zoomControl:true,attributionControl:true}).setView([nr.lat||36.17,nr.lon||-115.14],12);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(nr.map);nr.layer=L.layerGroup().addTo(nr.map);return true}
+  $('#nrMap').textContent='';nr.map=window.L.map('nrMap',{zoomControl:true,attributionControl:true}).setView([nr.lat||36.17,nr.lon||-115.14],12);
+  window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(nr.map);nr.layer=window.L.layerGroup().addTo(nr.map);return true}
 const nrKm=(a,b,c,d)=>{const R=6371,t=x=>x*Math.PI/180,dl=t(c-a),dn=t(d-b),h=Math.sin(dl/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 const nrMi=km=>{const m=km*0.621371;return m<0.1?'nearby':m<10?m.toFixed(1)+' mi':Math.round(m)+' mi'};
 async function nrFetch(cat){const rad=Math.round(cat.km*1000*nr.mult),key='nr_'+cat.id+'_'+nr.lat.toFixed(2)+'_'+nr.lon.toFixed(2)+'_'+rad;
   try{const c=JSON.parse(sessionStorage.getItem(key)||'null');if(c&&Date.now()-c.t<6*36e5)return c.d}catch(e){}
   const q='[out:json][timeout:25];('+cat.q.map(x=>Array.isArray(x)?x[0]+'(around:'+Math.round(x[1]*1000*nr.mult)+','+nr.lat+','+nr.lon+');':x+'(around:'+rad+','+nr.lat+','+nr.lon+');').join('')+');out center tags;';
-  let last;for(const url of NR_OVERPASS){try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)});if(!r.ok)throw new Error(r.status);const j=await r.json();
+  let last;for(const url of NR_OVERPASS){try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),25000);let r;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q),signal:ac.signal})}finally{clearTimeout(to)}if(!r.ok)throw new Error(r.status);const j=await r.json();
     const d=(j.elements||[]).map(el=>{const la=el.lat??el.center?.lat,lo=el.lon??el.center?.lon,t=el.tags||{};return la==null?null:{la,lo,t,km:nrKm(nr.lat,nr.lon,la,lo)}}).filter(Boolean).sort((a,b)=>a.km-b.km);
     const seen=new Set(),out=[];for(const x of d){const k=(x.t.name||'')+'|'+x.la.toFixed(3)+'|'+x.lo.toFixed(3);if(seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=60)break}
     try{sessionStorage.setItem(key,JSON.stringify({t:Date.now(),d:out}))}catch(e){}return out}catch(e){last=e}}throw last}
 async function nrSearch(){if(nr.lat==null){nrStatus('Tap "Use my location" or type a city to start.');return}
   const cat=NR_CATS.find(c=>c.id===nr.cat)||NR_CATS[0];$('#nrTip').textContent=cat.tip;$('#nrCount').textContent='Searching...';$('#nrList').innerHTML='';$('#nrWider').hidden=true;
-  let ok=false;try{ok=await nrEnsureMap()}catch(e){ok=false}let res=[];try{res=await nrFetch(cat)}catch(e){$('#nrCount').textContent='';nrStatus('Couldn\'t load places right now. Check your connection and try again in a minute.');return}
+  let ok=false;try{ok=await nrEnsureMap()}catch(e){ok=false}let res=[];try{res=await nrFetch(cat)}catch(e){$('#nrCount').textContent='';nrStatus('The places service is busy right now. Try again in a minute.');return}
   nr.res=res;nrStatus(nr.label?'Showing places near '+nr.label+'.':'');
   $('#nrCount').textContent=res.length?res.length+(res.length>=60?'+':'')+' '+cat.n.toLowerCase()+' within '+nrMi(cat.km*nr.mult):'None found within '+nrMi(cat.km*nr.mult);$('#nrWider').hidden=nr.mult>=8;
   $('#nrList').innerHTML=res.length?res.slice(0,40).map((x,i)=>{const t=x.t,nm=t.name||cat.lab(t),bits=[cat.lab(t)];if(t.opening_hours)bits.push(t.opening_hours);if(t.fee==='yes')bits.push('fee');if(t.fee==='no')bits.push('free');
     const web=/^https?:\/\//.test(t.website||t['contact:website']||'')?(t.website||t['contact:website']):'';
     return `<li class="nr-row"><div class="nr-top"><b>${cat.e} ${esc(nm)}</b><span class="tag">${nrMi(x.km)}</span></div><div class="nr-meta">${esc(bits.join(' · '))}</div><div class="row"><button class="x" data-i="${i}">Show on map</button><a class="btn x" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${x.la},${x.lo}">Directions</a>${web?`<a class="btn x" target="_blank" rel="noopener" href="${esc(web)}">Website</a>`:''}</div></li>`}).join(''):'<li><span class="t note">Nothing listed close by. Try "Search wider" or another category.</span></li>';
   if(ok){nr.layer.clearLayers();const pts=[[nr.lat,nr.lon]];
-    if(!nr.me)nr.me=L.marker([nr.lat,nr.lon],{icon:L.divIcon({className:'',html:'<div class="nr-me"></div>',iconSize:[16,16]})}).addTo(nr.map);else nr.me.setLatLng([nr.lat,nr.lon]);
-    res.slice(0,40).forEach((x,i)=>{const m=L.marker([x.la,x.lo],{icon:L.divIcon({className:'',html:`<div class="nr-pin" style="background:${cat.c}"><span>${cat.e}</span></div>`,iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28]})});
+    if(!nr.me)nr.me=window.L.marker([nr.lat,nr.lon],{icon:window.L.divIcon({className:'',html:'<div class="nr-me"></div>',iconSize:[16,16]})}).addTo(nr.map);else nr.me.setLatLng([nr.lat,nr.lon]);
+    res.slice(0,40).forEach((x,i)=>{const m=window.L.marker([x.la,x.lo],{icon:window.L.divIcon({className:'',html:`<div class="nr-pin" style="background:${cat.c}"><span>${cat.e}</span></div>`,iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28]})});
       const pop=document.createElement('div');const b=document.createElement('b');b.textContent=x.t.name||cat.lab(x.t);pop.appendChild(b);pop.appendChild(document.createElement('br'));pop.appendChild(document.createTextNode(cat.lab(x.t)+' · '+nrMi(x.km)+' '));const a=document.createElement('a');a.href=`https://www.google.com/maps/dir/?api=1&destination=${x.la},${x.lo}`;a.target='_blank';a.rel='noopener';a.textContent='Directions';pop.appendChild(a);
       m.bindPopup(pop);m.addTo(nr.layer);x.m=m;if(i<15)pts.push([x.la,x.lo])});
     nr.map.invalidateSize();if(pts.length>1)nr.map.fitBounds(pts,{padding:[30,30],maxZoom:15});else nr.map.setView([nr.lat,nr.lon],12)}}
