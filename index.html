@@ -139,6 +139,8 @@ section[hidden],.hide{display:none!important}
 .days i.on{background:var(--acc)}
 @media(max-width:380px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}nav button{font-size:11px}}
 #coachFab{position:fixed;right:14px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:6;background:var(--lav);color:#1a1128;border:0;border-radius:99px;padding:0 20px;min-height:50px;font-weight:800;box-shadow:0 8px 24px -8px #0008}
+#setSheet{position:fixed;inset:0;z-index:9;background:rgba(20,12,35,.45);overflow:auto;padding:12px}#setSheet .set-in{max-width:640px;margin:0 auto;background:var(--bg);border-radius:20px;padding:14px}#setSheet .card{margin-top:12px}
+.vq{font-size:14px}.qa{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;margin-top:12px;scrollbar-width:none}.qa::-webkit-scrollbar{display:none}.qa button{flex:none;min-height:44px;padding:0 14px;border-radius:999px;white-space:nowrap;font-weight:700}
 #coachSheet{position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto;max-height:78vh;z-index:8;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;box-shadow:0 20px 50px -12px #000a}
 #coachSheet[hidden]{display:none}
 #coachSheet .chat{flex:1;max-height:none;min-height:120px}
@@ -161,7 +163,7 @@ section[hidden],.hide{display:none!important}
 </head>
 <body>
 <div class="app">
-  <div class="row" style="justify-content:space-between;align-items:flex-start"><h1 id="hello">Good evening</h1><span class="row" style="gap:4px"><button class="x" id="learnBtn">Learn</button><button class="x" id="editProf">Profile</button></span></div>
+  <div class="row" style="justify-content:space-between;align-items:flex-start"><h1 id="hello">Good evening</h1><span class="row" style="gap:4px"><button class="x" id="learnBtn">Learn</button><button class="x" id="setBtn" aria-label="Settings">⚙ Settings</button><button class="x hide" id="editProf">Profile</button></span></div>
   <p class="sub">Your daily mind, body and sleep routine. Everything you log saves on this phone.</p>
 
   <div class="modal" id="onb" hidden><div class="card">
@@ -203,6 +205,9 @@ section[hidden],.hide{display:none!important}
 
   <!-- HOME -->
   <section id="v-home">
+    <div class="qa" id="quickActs">
+      <button data-qa="sleep">😴 Sleep sound</button><button data-qa="breathe">🌬 Breathe 1 min</button><button data-qa="fast">⏱ Fasting</button><button data-qa="dream">☾ Dream journal</button><button data-qa="near">⌖ Nearby</button><button data-qa="learn">✎ Learn</button><button data-qa="voice">🔊 Voice</button>
+    </div>
     <div class="stats">
       <div class="st"><b id="sStreak">0</b><span>day streak</span></div>
       <div class="st"><b id="sMin">0</b><span>workout min this week</span></div>
@@ -337,14 +342,14 @@ section[hidden],.hide{display:none!important}
       <p class="note" id="mSess" style="margin:4px 0 0"></p>
       <div class="row" style="margin-top:10px"><label class="row" style="gap:8px;font-weight:700"><input type="checkbox" class="chk" id="mVoice" checked> Voice guidance</label></div>
       <div class="row" style="gap:16px;margin-top:6px"><label class="row" style="gap:8px;font-weight:700"><input type="checkbox" class="chk" id="mSnd"> Breath sound</label></div>
-      <p class="note">The guide gently tells you when to breathe in, hold and breathe out. Turn on Breath sound to hear a breath you can copy. Change the voice under Mind, Voice.</p>
+      <p class="note">The guide gently tells you when to breathe in, hold and breathe out. <button class="x vq" style="padding:0 6px">🔊 Change voice &amp; speed</button> Turn on Breath sound to hear a breath you can copy. Change the voice under Mind, Voice.</p>
     </div>
     <div class="card">
       <h2>Guided meditations</h2>
       <div class="wk" id="mList"></div>
     </div>
     <div class="card">
-      <h2>Breathing exercises</h2>
+      <div class="stat" style="align-items:center"><h2 style="margin:0">Breathing exercises</h2><button class="x vq">🔊 Voice</button></div>
       <div class="chips" id="bPat"></div>
       <div class="breath"><div class="bc" id="bCircle"></div><b id="bTxt">Ready</b></div>
       <p class="note" id="bMantra" style="text-align:center;margin:0 0 10px"></p>
@@ -376,7 +381,7 @@ section[hidden],.hide{display:none!important}
     </div>
     <div class="card" id="voiceCard">
       <h2>Voice</h2>
-      <p class="note" style="margin-top:0">Used for Read aloud, guided meditations and the app voice in the mantra layer.</p>
+      <p class="note" style="margin-top:0">Used everywhere the app talks: guided meditations, breathing, lucid dreaming, Read aloud and the mantra layer.</p>
       <label class="l" for="vSel">Voice</label>
       <select id="vSel"></select>
       <label class="l" for="vRate">Speed <span id="vRateV"></span></label>
@@ -426,7 +431,7 @@ section[hidden],.hide{display:none!important}
         <div class="row" style="margin-top:10px"><button class="pri grow" id="rpOn">Turn on phone reminders</button><button id="rpTest" class="hide">Send a test</button></div>
         <p class="note" id="rpNote"></p>
       <div id="ldN2" class="hide">
-        <label class="l" for="ldInt">Tonight's intention</label>
+        <div class="stat" style="align-items:center"><label class="l" for="ldInt" style="margin:0">Tonight's intention</label><button class="x vq">🔊 Voice</button></div>
         <input type="text" id="ldInt" maxlength="140" placeholder="Next time I'm dreaming, I'll remember I'm dreaming.">
         <div class="row" style="margin-top:10px"><button class="pri grow" id="mildGo">Start guided MILD (5 min)</button></div>
         <p class="note">MILD: as you fall asleep, replay a recent dream and picture yourself realizing it's a dream. The guide walks you through it.</p>
@@ -667,6 +672,16 @@ section[hidden],.hide{display:none!important}
 </div>
 
 <button id="coachFab" aria-label="Open AI coach">Coach</button>
+<div id="setSheet" hidden role="dialog" aria-label="Settings"><div class="set-in">
+  <div class="stat" style="align-items:center"><h2 style="margin:0">Settings</h2><button class="x" id="setClose">Done</button></div>
+  <div id="setVoiceSlot"></div>
+  <div class="card"><h2>More</h2><div class="ln-list">
+    <button class="ln-item" id="setProf"><span class="ic">☺</span><span class="tx"><b>Profile, goals &amp; backup</b><small>Name, focus, body goal, copy or restore your data</small></span></button>
+    <button class="ln-item" id="setRc"><span class="ic">☾</span><span class="tx"><b>Reality-check reminders</b><small>Phone notifications for lucid dreaming</small></span></button>
+    <button class="ln-item" id="setNear"><span class="ic" style="background:#2e9e6a">⌖</span><span class="tx"><b>Nearby places</b><small>Grounding, springs, hot springs, markets</small></span></button>
+    <button class="ln-item" id="setLearn"><span class="ic">✎</span><span class="tx"><b>Learn</b><small>Courses and games</small></span></button>
+  </div></div>
+</div></div>
 <div id="coachSheet" hidden role="dialog" aria-label="AI coach">
   <div class="stat" style="align-items:center"><h2 style="margin:0">AI coach</h2><span class="row" style="gap:4px"><button class="x" id="coachFull">Full screen</button><button class="x" id="coachClose">Close</button></span></div>
   <div id="proCard" hidden class="reward" style="margin-top:10px"></div>
@@ -1680,11 +1695,33 @@ $('#nrList').addEventListener('click',e=>{const b=e.target.closest('button[data-
 function nrOpen(){show('near');nrDrawCats();const last=load('nrLast',null);if(last&&nr.lat==null){nr.lat=last.lat;nr.lon=last.lon;nr.label=last.label;nrSearch()}else if(nr.lat!=null){nrEnsureMap().then(ok=>{if(ok)nr.map.invalidateSize()})}else{nrStatus('Tap "Use my location" or type a city to start.');nrEnsureMap()}}
 $('#homeNear').addEventListener('click',nrOpen);$('#nrBack').addEventListener('click',()=>show('home'));
 
+
+/* ================= SETTINGS + SHORTCUTS ================= */
+function openSettings(focusVoice){const vc=$('#voiceCard');if(vc&&vc.parentElement.id!=='setVoiceSlot')$('#setVoiceSlot').appendChild(vc);$('#setSheet').hidden=false;try{drawVoices()}catch(e){}if(focusVoice)setTimeout(()=>{try{vc.scrollIntoView({block:'start'})}catch(e){}},50)}
+function closeSettings(){$('#setSheet').hidden=true}
+$('#setBtn').addEventListener('click',()=>openSettings(false));$('#setClose').addEventListener('click',closeSettings);
+$('#setSheet').addEventListener('click',e=>{if(e.target.id==='setSheet')closeSettings()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#setSheet').hidden)closeSettings()});
+$('#setProf').addEventListener('click',()=>{closeSettings();openOnb()});
+$('#setRc').addEventListener('click',()=>{closeSettings();show('mind');ldTab('r');setTimeout(()=>{try{$('#rpOn').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}},150)});
+$('#setNear').addEventListener('click',()=>{closeSettings();nrOpen()});
+$('#setLearn').addEventListener('click',()=>{closeSettings();show('learn');lnDrawHome();lnView('lnHome')});
+document.addEventListener('click',e=>{const b=e.target.closest('.vq');if(b){e.preventDefault();openSettings(true)}});
+setTimeout(()=>{const vc=$('#voiceCard');if(vc)$('#setVoiceSlot').appendChild(vc)},0);
+$('#quickActs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.qa,go=(v,el)=>{show(v);if(el)setTimeout(()=>{try{$(el).scrollIntoView({behavior:'smooth',block:'start'})}catch(x){}},120)};
+  if(a==='sleep'){const p=presets.find(x=>x.n==='Deep sleep');go('sound');if(p)setTimeout(()=>{try{playCfg(p)}catch(x){}},50)}
+  else if(a==='breathe'){go('med','#bGo');$('#bLen').value='1';setTimeout(()=>{if(!bRun)$('#bGo').click()},500)}
+  else if(a==='fast')go('food','#fastCard');
+  else if(a==='dream'){go('mind','#lucidCard');ldTab('j')}
+  else if(a==='near')nrOpen();
+  else if(a==='learn'){show('learn');lnDrawHome();lnView('lnHome')}
+  else if(a==='voice')openSettings(true)});
+
 /* ================= ACCOUNT ================= */
 (async()=>{const A=window.__wbAuth;if(!A||!A.available()){$('#acct').innerHTML='<p class="note">Accounts need an internet connection. Your data is still saved on this phone.</p>';return}
   await A.ready;const w=A.who();
-  if(w.uid){$('#acctIn').hidden=false;$('#acctOutBox').hidden=true;$('#acctWho').textContent='Signed in as '+(w.email||'you')+'. Your data syncs automatically.';$('#editProf').textContent='Profile'}
-  else{$('#editProf').textContent='Sign in'}
+  if(w.uid){$('#acctIn').hidden=false;$('#acctOutBox').hidden=true;$('#acctWho').textContent='Signed in as '+(w.email||'you')+'. Your data syncs automatically.';$('#editProf').textContent='Profile';$('#editProf').classList.add('hide')}
+  else{$('#editProf').textContent='Sign in';$('#editProf').classList.remove('hide')}
   const note=t=>$('#aNote').textContent=t;
   const creds=()=>[$('#aEmail').value.trim(),$('#aPass').value];
   $('#aUp').addEventListener('click',async()=>{const [e,p]=creds();if(!e||p.length<8)return note('Enter your email and a password with at least 8 characters.');note('Creating your account...');
