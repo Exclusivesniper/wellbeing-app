@@ -336,8 +336,8 @@ section[hidden],.hide{display:none!important}
       <div class="stat"><span>Mindful minutes</span><span id="mTot">0</span></div>
       <p class="note" id="mSess" style="margin:4px 0 0"></p>
       <div class="row" style="margin-top:10px"><label class="row" style="gap:8px;font-weight:700"><input type="checkbox" class="chk" id="mVoice" checked> Voice guidance</label></div>
-      <div class="row" style="gap:16px;margin-top:6px"><label class="row" style="gap:8px;font-weight:700"><input type="checkbox" class="chk" id="mCount" checked> Count seconds</label><label class="row" style="gap:8px;font-weight:700"><input type="checkbox" class="chk" id="mSnd"> Breath sound</label></div>
-      <p class="note">The guide tells you exactly when to breathe in, hold and exhale. Turn on Breath sound to hear a breath you can copy. Change the voice under Mind, Voice.</p>
+      <div class="row" style="gap:16px;margin-top:6px"><label class="row" style="gap:8px;font-weight:700"><input type="checkbox" class="chk" id="mSnd"> Breath sound</label></div>
+      <p class="note">The guide gently tells you when to breathe in, hold and breathe out. Turn on Breath sound to hear a breath you can copy. Change the voice under Mind, Voice.</p>
     </div>
     <div class="card">
       <h2>Guided meditations</h2>
@@ -928,7 +928,7 @@ function drawVoices(){const sel=$('#vSel');if(!sel)return;const dv=devVoices();l
 let ttsBusy=false;function isSpeaking(){try{return ttsBusy||(window.speechSynthesis&&speechSynthesis.speaking)}catch(e){return ttsBusy}}
 function speak(text,o={}){const r=(vPref.r/100)*(o.rm||1);
   if(!o.dev&&usingClaude()){ttsBusy=true;const p=tts.speak(text,{voice:(vPref.v||'c:airy').slice(2),rate:Math.max(.7,Math.min(1.5,r))});p.then(()=>{ttsBusy=false},()=>{ttsBusy=false});return p}
-  try{if(!window.speechSynthesis)return;if(!o.queue)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),v=devVoice();if(v){u.voice=v;u.lang=v.lang}u.rate=r;u.pitch=vPref.p/100;if(o.vol!=null)u.volume=o.vol;speechSynthesis.speak(u)}catch(e){}}
+  try{if(!window.speechSynthesis)return;if(!o.queue)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),v=devVoice();if(v){u.voice=v;u.lang=v.lang}u.rate=r;u.pitch=Math.max(0.5,Math.min(2,vPref.p/100*(o.pm||1)));if(o.vol!=null)u.volume=o.vol;speechSynthesis.speak(u)}catch(e){}}
 function stopSpeak(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}try{tts&&tts.stop&&tts.stop()}catch(e){}}
 function canSpeak(){return !!tts||!!window.speechSynthesis}
 $('#vSel').addEventListener('change',()=>{vPref.v=$('#vSel').value;save('voice',vPref);drawVoices();speak('I am calm, clear and in control.')});
@@ -1177,7 +1177,7 @@ if(window.requestAnimationFrame)requestAnimationFrame(figLoop);
 const pats=[{n:'Box 4-4-4-4',s:[4,4,4,4]},{n:'Relax 4-7-8',s:[4,7,8,0]},{n:'Calm 5-5',s:[5,0,5,0]},{n:'Energize 2-2',s:[2,0,2,0]}];
 let bp=0,bRun=null;
 const brOpt=load('brOpt',{});['mVoice','mCount','mSnd','bVoice','bCount','bSnd'].forEach(id=>{const el=$('#'+id);if(!el)return;if(id in brOpt)el.checked=brOpt[id];el.addEventListener('change',()=>{brOpt[id]=el.checked;save('brOpt',brOpt)})});
-const bLbl=['Breathe in','Hold','Exhale','Hold'],bSay=['Breathe in','Hold','Exhale','Hold'],bSay1=['Breathe in through your nose','Hold your breath','Exhale slowly through your mouth','Hold, empty'],NUMW=['','two','three','four','five','six','seven','eight','nine','ten'];
+const bCalm=['Breathe in... slowly','Hold','And breathe out... slowly','Rest'],bCalm1=['Breathe in slowly... through your nose','Gently hold','And let it out slowly... through your mouth','Rest here'],bLbl=['Breathe in','Hold','Exhale','Hold'],bSay=['Breathe in','Hold','Exhale','Hold'],bSay1=['Breathe in through your nose','Hold your breath','Exhale slowly through your mouth','Hold, empty'],NUMW=['','two','three','four','five','six','seven','eight','nine','ten'];
 function drawPat(){$('#bPat').innerHTML=pats.map((p,i)=>`<button class="chip" aria-pressed="${i===bp}" data-i="${i}">${p.n}</button>`).join('')}
 $('#bPat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;bp=+b.dataset.i;drawPat()});
 /* Breath guide: runs a pattern second by second, moves the circle, speaks each phase and count. */
@@ -1198,7 +1198,7 @@ function brPlay(o){const st={ph:-1,sec:0,cyc:0,paused:false,t:null,start:Date.no
       if(st.ph>=0&&np===0&&!st.res){st.cyc++;if((o.cycles&&st.cyc>=o.cycles)||(o.end&&Date.now()>=o.end)){finish();return}}
       st.res=false;st.ph=np;st.sec=0;const d=s[np];o.circle.style.transitionDuration=d+'s';
       if(np===0)o.circle.style.transform='scale(2.2)';else if(np===2)o.circle.style.transform='scale(1)';
-      o.txt.textContent=bLbl[np];if(o.snd&&o.snd())breathSnd(np,d);if(o.voice())speak((st.cyc===0?bSay1:bSay)[np])}
+      o.txt.textContent=bLbl[np];if(o.snd&&o.snd())breathSnd(np,d);if(o.voice())speak((o.calm?(st.cyc===0?bCalm1:bCalm):(st.cyc===0?bSay1:bSay))[np],{rm:o.calm?0.78:0.95,pm:o.calm?0.94:1})}
     else if(o.voice()&&o.count()&&NUMW[st.sec]&&!isSpeaking())speak(NUMW[st.sec]);
     if(st.sec>0)o.txt.textContent=bLbl[st.ph]+' · '+(st.sec+1);
     st.sec++;st.t=setTimeout(tick,1000)}
@@ -1254,7 +1254,7 @@ let med=load('med',{min:0,n:0}),mRun=null;
 function drawMed(){$('#mTot').textContent=med.min;$('#mSess').textContent=med.n+(med.n===1?' session completed':' sessions completed');
   $('#mList').innerHTML=sessions.map((x,i)=>`<button data-i="${i}"><b>${esc(x.n)}</b><small>${esc(x.d)}</small></button>`).join('')}
 function bell(){try{ac();const t=ctx.currentTime;[528,792].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(i?0.05:0.2,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+4);o.connect(g).connect(out||ctx.destination);o.start(t);o.stop(t+4.1)})}catch(e){}}
-function say(text){if(!$('#mVoice').checked)return;speak(text,{rm:0.95})}
+function say(text){if(!$('#mVoice').checked)return;speak(text,{rm:0.78,pm:0.94})}
 function bgByName(n){return n?allPresets().find(p=>p.n===n):null}
 function startMed(cfg){if(mRun)endMed(false);const b=bgByName(cfg.bg);if(b)playCfg(b);
   mRun={cfg,el:0,paused:false,li:-1,total:cfg.min*60+(cfg.extra||0),br:null};$('#mBreath').classList.add('hide');$('#mOrb').classList.remove('hide');$('#mPlayer').hidden=false;$('#mTitle').textContent=cfg.n;$('#mPause').textContent='Pause';$('#mLine').textContent=cfg.l&&cfg.l.length?'':'Breathe and rest your attention on the sound.';
@@ -1262,7 +1262,7 @@ function startMed(cfg){if(mRun)endMed(false);const b=bgByName(cfg.bg);if(b)playC
 function mTick(){if(!mRun||mRun.paused)return;const r=mRun,c=r.cfg;
   if(c.l){let k=-1;c.l.forEach((x,i)=>{if(r.el>=x[0])k=i});if(k!==r.li){r.li=k;if(k>=0){const x=c.l[k][1];if(r.br){r.br.stop();r.br=null}
       if(x&&x.br){$('#mLine').textContent='Breathe with me';$('#mOrb').classList.add('hide');$('#mBreath').classList.remove('hide');
-        r.br=brPlay({s:x.br,cycles:x.n,circle:$('#mCircle'),txt:$('#mBtxt'),voice:()=>$('#mVoice').checked,count:()=>$('#mCount').checked,snd:()=>$('#mSnd').checked,done:()=>{if(mRun)mRun.br=null;$('#mBreath').classList.add('hide');$('#mOrb').classList.remove('hide');$('#mLine').textContent=''}})}
+        r.br=brPlay({s:x.br,cycles:x.n,circle:$('#mCircle'),txt:$('#mBtxt'),voice:()=>$('#mVoice').checked,count:()=>false,calm:true,snd:()=>$('#mSnd').checked,done:()=>{if(mRun)mRun.br=null;$('#mBreath').classList.add('hide');$('#mOrb').classList.remove('hide');$('#mLine').textContent=''}})}
       else{$('#mBreath').classList.add('hide');$('#mOrb').classList.remove('hide');$('#mLine').textContent=x;say(x)}}}}
   if(c.bellEvery&&r.el>0&&r.el%(c.bellEvery*60)===0)bell();
   const left=r.total-r.el;$('#mLeft').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');$('#mBar').style.width=r.el/r.total*100+'%';
@@ -1391,7 +1391,7 @@ $('#ldInt').addEventListener('change',()=>{ldInt=$('#ldInt').value.trim();save('
 const intent=()=>($('#ldInt').value.trim()||'Next time I\'m dreaming, I\'ll remember I\'m dreaming.');
 let mildT=[];function mildStop(){mildT.forEach(clearTimeout);mildT=[];$('#mildGo').textContent='Start guided MILD (5 min)'}
 function mildRun(after){mildStop();const lines=[[0,'Get comfortable and let your eyes close. Take a slow breath in... and let it go.'],[12,'Think back to a recent dream. Pick one moment from it, any moment.'],[35,'Picture that moment as clearly as you can. Where are you? What do you see?'],[65,'Now imagine you notice something strange, and you realize: I\'m dreaming.'],[95,'Feel how that would feel. Calm, clear, and aware.'],[125,'Silently repeat your intention: '+intent()],[170,intent()],[215,'Let yourself drift. Each time a thought comes, return to your intention.'],[260,intent()],[300,'Let go now and drift off to sleep.']];
-  $('#mildGo').textContent='Stop guide';lines.forEach(([s,t])=>mildT.push(setTimeout(()=>speak(t,{rm:0.9}),s*1000)));mildT.push(setTimeout(()=>{mildStop();if(after)after()},310000))}
+  $('#mildGo').textContent='Stop guide';lines.forEach(([s,t])=>mildT.push(setTimeout(()=>speak(t,{rm:0.78,pm:0.94}),s*1000)));mildT.push(setTimeout(()=>{mildStop();if(after)after()},310000))}
 $('#mildGo').addEventListener('click',()=>{if(mildT.length)return mildStop();mildRun()});
 function drawWbSounds(){const sel=$('#wbSnd');if(!sel)return;const ps=allPresets().filter(p=>['Sleep','Noise','Relax','My mixes'].includes(p.c));const keep=load('wbSnd','Deep sleep');sel.innerHTML='<option value="">No sound</option>'+ps.map(p=>`<option value="${esc(p.n)}">${esc(p.n)}</option>`).join('');sel.value=ps.some(p=>p.n===keep)?keep:''}
 let wb=null;
@@ -1403,7 +1403,7 @@ $('#wbGo').addEventListener('click',()=>{if(wb){stopAll();return wbStop('Stopped
   wb={nodes:[],at:Date.now()+hrs*36e5};chimesAt(hrs*3600);
   $('#wbGo').textContent='Stop';$('#wbNote').textContent='Wake-up set for '+new Date(wb.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'. Sleep well.';
   wb.t=setTimeout(()=>{if(!wb)return;$('#wbNote').textContent='Stay up for a few minutes, think about your dreams, then lie back down.';
-    wb.t=setTimeout(()=>{if(!wb)return;speak('Welcome back. Get comfortable. Let\'s set your intention.',{rm:0.9});mildRun(()=>wbStop('Sweet dreams.'))},5*60000)},hrs*36e5+30000)});
+    wb.t=setTimeout(()=>{if(!wb)return;speak('Welcome back. Get comfortable. Let\'s set your intention.',{rm:0.78,pm:0.94});mildRun(()=>wbStop('Sweet dreams.'))},5*60000)},hrs*36e5+30000)});
 
 /* ---- Reality-check push notifications (auratuned.com / installed app) ---- */
 const RP_URL='https://ifouqcxjqzlgqccoxzog.supabase.co/functions/v1/push-sub',RP_KEY='sb_publishable_Sx5bmRoc1r-AwHYP3J8W5w_i5LA3E5g',RP_PUB='BDz6FhotO4vkpvTrnOgTRUHAr1qElIlnKkj_S06DjjpKFJSaBMwd5AQWo_uykO22xh2mdKuhhaffV9j4IRfunp4';
@@ -1580,9 +1580,8 @@ const NR_CATS=[
  {id:'food',n:'Health food',e:'🥬',c:'#6aa84f',km:20,tip:'',lab:t=>t.shop==='nutrition_supplements'?'Supplements':t.shop==='organic'?'Organic store':'Health food store'},
  {id:'move',n:'Yoga & trails',e:'🧘',c:'#7b5cd6',km:20,tip:'',lab:t=>t.sport==='yoga'||/yoga/i.test(t.name||'')?'Yoga':t.tourism==='viewpoint'?'Viewpoint':'Trailhead'}
 ];
-const NR_URL='https://ifouqcxjqzlgqccoxzog.supabase.co/functions/v1/places';
 let nrSel=load('nrCats',null);if(!Array.isArray(nrSel)||!nrSel.length)nrSel=[load('nrCat','ground')].filter(id=>NR_CATS.some(c=>c.id===id));if(!nrSel.length)nrSel=['ground'];
-let nr={lat:null,lon:null,label:'',mult:1,map:null,layer:null,me:null,res:[],data:{},run:0};
+let nr={lat:null,lon:null,label:'',mult:1,map:null,layer:null,me:null,res:[],data:{},inflight:{},run:0};
 function nrStatus(t){$('#nrStatus').textContent=t}
 function nrDrawCats(){$('#nrCats').innerHTML=NR_CATS.map(c=>`<button class="chip" aria-pressed="${nrSel.includes(c.id)}" data-c="${c.id}">${c.e} ${esc(c.n)}</button>`).join('')+`<button class="chip" data-c="__all" aria-pressed="${nrSel.length===NR_CATS.length}">All</button>`}
 function nrLoadLeaflet(){return new Promise((res,rej)=>{if(window.L&&window.L.map)return res();const l=document.createElement('link');l.rel='stylesheet';l.href='vendor/leaflet/leaflet.css';document.head.appendChild(l);const s=document.createElement('script');s.src='vendor/leaflet/leaflet.js';s.onload=()=>res();s.onerror=()=>rej();document.head.appendChild(s)})}
@@ -1592,13 +1591,30 @@ async function nrMakeMap(){try{await nrLoadLeaflet()}catch(e){nr.mapP=null;$('#n
   window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(nr.map);nr.layer=window.L.layerGroup().addTo(nr.map);return true}
 const nrKm=(a,b,c,d)=>{const R=6371,t=x=>x*Math.PI/180,dl=t(c-a),dn=t(d-b),h=Math.sin(dl/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 const nrMi=km=>{const m=km*0.621371;return m<0.1?'nearby':m<10?m.toFixed(1)+' mi':Math.round(m)+' mi'};
-/* One category's raw places for the current area: memory -> this device (6h) -> server cache -> live lookup. */
-async function nrGet(cat){const key=cat.id+'|'+(Math.round(nr.lat*10)/10)+'|'+(Math.round(nr.lon*10)/10)+'|'+nr.mult;
+/* What to look up for each category: [OpenStreetMap selector, radius km]. */
+const NR_Q={ground:[['nwr["leisure"="park"]',8],['nwr["natural"="beach"]',8],['nwr["leisure"="nature_reserve"]',8],['nwr["leisure"="garden"]["name"]',8]],
+ spring:[['nwr["natural"="spring"]',40]],
+ soak:[['nwr["natural"="hot_spring"]',250],['nwr["amenity"="public_bath"]',80],['nwr["leisure"="sauna"]',20]],
+ market:[['nwr["amenity"="marketplace"]',40],['nwr["shop"="farm"]',40]],
+ food:[['nwr["shop"="health_food"]',20],['nwr["shop"="organic"]',20],['nwr["shop"="nutrition_supplements"]',20]],
+ move:[['nwr["sport"="yoga"]',20],['node["tourism"="viewpoint"]',20],['nwr["highway"="trailhead"]',20]]};
+const NR_MIRRORS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+const NR_KEEP=['name','leisure','natural','amenity','shop','sport','tourism','highway','opening_hours','website','contact:website','fee','drinking_water','access'];
+/* Ask all mirrors at once; the fastest answer wins and the rest are cancelled. */
+function nrOverpass(q){const ctrls=NR_MIRRORS.map(()=>new AbortController());let done=false;
+  return new Promise((res,rej)=>{let fails=0;NR_MIRRORS.forEach((u,i)=>{const to=setTimeout(()=>ctrls[i].abort(),30000);
+    fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q),signal:ctrls[i].signal}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{clearTimeout(to);if(done)return;if(!Array.isArray(j.elements))throw new Error('bad');done=true;ctrls.forEach((c,k)=>{if(k!==i)c.abort()});res(j)})
+    .catch(()=>{clearTimeout(to);if(++fails===NR_MIRRORS.length&&!done)rej(new Error('busy'))})})})}
+/* One category's places around the current area: memory -> this phone (7 days) -> live lookup. */
+async function nrGet(cat){const clat=Math.round(nr.lat*10)/10,clon=Math.round(nr.lon*10)/10,key=cat.id+'|'+clat+'|'+clon+'|'+nr.mult;
   if(nr.data[key])return nr.data[key];
-  try{const c=JSON.parse(localStorage.getItem('wb2__nr_'+key)||'null');if(c&&Date.now()-c.t<6*36e5){nr.data[key]=c.d;return c.d}}catch(e){}
-  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),35000);
-  try{const r=await fetch(NR_URL,{method:'POST',headers:{'Content-Type':'application/json',apikey:'sb_publishable_Sx5bmRoc1r-AwHYP3J8W5w_i5LA3E5g'},body:JSON.stringify({cat:cat.id,lat:nr.lat,lon:nr.lon,mult:nr.mult}),signal:ac.signal});const j=await r.json();if(!r.ok||!Array.isArray(j.places))throw new Error(j.error||r.status);
-    nr.data[key]=j.places;try{localStorage.setItem('wb2__nr_'+key,JSON.stringify({t:Date.now(),d:j.places}))}catch(e){}return j.places}finally{clearTimeout(to)}}
+  try{const c=JSON.parse(localStorage.getItem('wb2__nr_'+key)||'null');if(c&&Date.now()-c.t<7*864e5){nr.data[key]=c.d;return c.d}}catch(e){}
+  if(nr.inflight[key])return nr.inflight[key];
+  const q='[out:json][timeout:25];('+NR_Q[cat.id].map(([sel,km])=>sel+'(around:'+Math.round((km*nr.mult+8)*1000)+','+clat+','+clon+');').join('')+');out center tags;';
+  nr.inflight[key]=nrOverpass(q).then(j=>{const seen=new Set(),out=[];for(const el of j.elements){const la=el.lat??el.center?.lat,lo=el.lon??el.center?.lon;if(la==null)continue;const t={};NR_KEEP.forEach(k=>{if(el.tags&&el.tags[k]!=null)t[k]=String(el.tags[k]).slice(0,200)});
+      if(['private','no','customers'].includes(t.access))continue;const id=(t.name||'')+'|'+la.toFixed(4)+'|'+lo.toFixed(4);if(seen.has(id))continue;seen.add(id);out.push({la:+la.toFixed(6),lo:+lo.toFixed(6),t})}
+    nr.data[key]=out;try{localStorage.setItem('wb2__nr_'+key,JSON.stringify({t:Date.now(),d:out}))}catch(e){}return out}).finally(()=>{delete nr.inflight[key]});
+  return nr.inflight[key]}
 function nrPrep(cat,raw){const lim=cat.km*nr.mult;return raw.map(x=>{const t=x.t||{};if((t.leisure==='garden'&&!t.name))return null;const km=nrKm(nr.lat,nr.lon,x.la,x.lo);return km<=lim?{la:x.la,lo:x.lo,t,km,cat}:null}).filter(Boolean).sort((a,b)=>a.km-b.km).slice(0,60)}
 function nrRender(){const ok=!!nr.map,cats=NR_CATS.filter(c=>nrSel.includes(c.id));let all=[];const pend=[],fail=[];
   cats.forEach(c=>{const v=nr.cur[c.id];if(v==='wait')pend.push(c);else if(v==='err')fail.push(c);else if(v)all=all.concat(v)});

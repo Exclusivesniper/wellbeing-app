@@ -19,10 +19,10 @@ const MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.ku
 async function overpass(q: string) {
   const ctrls = MIRRORS.map(() => new AbortController());
   const tries = MIRRORS.map(async (u, i) => {
-    const t = setTimeout(() => ctrls[i].abort(), 25000);
+    const t = setTimeout(() => ctrls[i].abort(), 40000);
     try {
-      const r = await fetch(u, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "AuraTuned/1.0 (hello@auratuned.com)" }, body: "data=" + encodeURIComponent(q), signal: ctrls[i].signal });
-      if (!r.ok) throw new Error(String(r.status));
+      const r = await fetch(u, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json, */*", "Accept-Language": "en", "Referer": "https://auratuned.com/" }, body: "data=" + encodeURIComponent(q), signal: ctrls[i].signal });
+      if (!r.ok) throw new Error(u.split('/')[2] + ' ' + r.status);
       const j = await r.json(); if (!Array.isArray(j.elements)) throw new Error("bad");
       return { j, i };
     } finally { clearTimeout(t) }
@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
   if (hit && Date.now() - new Date(hit.created_at).getTime() < 7 * 864e5) return json({ cached: true, places: hit.data });
   const q = "[out:json][timeout:25];(" + CATS[cat].map(([s, km]) => `${s}(around:${Math.round((km * mult + pad) * 1000)},${clat},${clon});`).join("") + ");out center tags;";
   let j: any;
-  try { j = await overpass(q) } catch { if (hit) return json({ cached: true, stale: true, places: hit.data }); return json({ error: "busy" }, 503) }
+  try { j = await overpass(q) } catch (e) { if (hit) return json({ cached: true, stale: true, places: hit.data }); const why = (e as any)?.errors ? (e as any).errors.map((x: any) => String(x?.message || x).slice(0, 80)) : [String(e)]; return json({ error: "busy", why }, 503) }
   const seen = new Set<string>(), places: any[] = [];
   for (const el of j.elements) {
     const la = el.lat ?? el.center?.lat, lo = el.lon ?? el.center?.lon; if (la == null) continue;
