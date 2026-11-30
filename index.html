@@ -139,6 +139,13 @@ section[hidden],.hide{display:none!important}
 .days i.on{background:var(--acc)}
 @media(max-width:380px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}nav button{font-size:11px}}
 #coachFab{position:fixed;right:14px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:6;background:var(--lav);color:#1a1128;border:0;border-radius:99px;padding:0 20px;min-height:50px;font-weight:800;box-shadow:0 8px 24px -8px #0008}
+nav button[data-badge]:not([data-badge=''])::after{content:attr(data-badge);position:absolute;top:2px;right:6px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--acc);color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center}nav button{position:relative}
+#pfSheet{position:fixed;inset:0;z-index:9;background:rgba(20,12,35,.45);overflow:auto;padding:12px}#pfSheet .set-in{max-width:640px;margin:0 auto;background:var(--bg);border-radius:20px;padding:16px}
+.pf-head{display:flex;gap:12px;align-items:center;margin:6px 0 8px}.pf-av,.av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--lav);color:#fff;font-weight:800;font-size:20px;flex:none}.av{width:40px;height:40px;font-size:16px}
+.soc-tabs{margin-bottom:12px}.badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--acc);color:#fff;font-size:12px;font-weight:800;margin-left:4px}
+.pp-row{display:flex;gap:10px;align-items:center}.pp-row .tx{flex:1;min-width:0;cursor:pointer}.pp-row .tx b{display:block}.pp-row .tx small{color:var(--soft)}
+.thread{display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow:auto;padding:6px 2px}.bub{max-width:78%;padding:8px 12px;border-radius:16px;background:var(--fld);border:1px solid var(--line);white-space:pre-wrap;word-wrap:break-word}.bub.me{align-self:flex-end;background:var(--lav);color:#fff;border-color:transparent}.bub small{display:block;font-size:11px;opacity:.7;margin-top:2px}
+.who.link{cursor:pointer;text-decoration:underline;text-decoration-color:var(--line)}
 #setSheet{position:fixed;inset:0;z-index:9;background:rgba(20,12,35,.45);overflow:auto;padding:12px}#setSheet .set-in{max-width:640px;margin:0 auto;background:var(--bg);border-radius:20px;padding:14px}#setSheet .card{margin-top:12px}
 .vq{font-size:14px}.qa{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;margin-top:12px;scrollbar-width:none}.qa::-webkit-scrollbar{display:none}.qa button{flex:none;min-height:44px;padding:0 14px;border-radius:999px;white-space:nowrap;font-weight:700}
 #coachSheet{position:fixed;left:8px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto;max-height:78vh;z-index:8;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;box-shadow:0 20px 50px -12px #000a}
@@ -652,6 +659,33 @@ section[hidden],.hide{display:none!important}
     </div>
   </section>
   <section id="v-comm" hidden>
+    <div class="chips soc-tabs" id="socTabs"><button class="chip" data-t="feed" aria-pressed="true">Feed</button><button class="chip" data-t="people" aria-pressed="false">People</button><button class="chip" data-t="msgs" aria-pressed="false">Messages <span class="badge hide" id="msgBadge">0</span></button></div>
+    <div id="socPeople" class="hide">
+      <div class="card" id="myProfCard">
+        <h2>Your profile</h2>
+        <div class="g2"><div><label class="l" for="spName">Name</label><input type="text" id="spName" maxlength="40"></div><div><label class="l" for="spUser">Username</label><input type="text" id="spUser" maxlength="20" placeholder="your_name" autocapitalize="none"></div></div>
+        <label class="l" for="spBio">Bio</label><input type="text" id="spBio" maxlength="160" placeholder="What are you working on?">
+        <div class="row" style="margin-top:8px"><button class="pri grow" id="spSave">Save profile</button></div>
+        <div class="row" style="gap:16px;margin-top:8px"><button class="x" id="spFollowers">0 followers</button><button class="x" id="spFollowing">0 following</button><button class="x" id="spFriends">0 friends</button></div>
+        <p class="note" id="spNote"></p>
+      </div>
+      <div class="card">
+        <h2>Find people</h2>
+        <div class="row"><input type="text" class="grow" id="ppQ" placeholder="Search by name or @username" maxlength="40"><button id="ppGo">Search</button></div>
+        <h3 id="ppTitle">New members</h3>
+        <ul class="list" id="ppList"></ul>
+      </div>
+    </div>
+    <div id="socMsgs" class="hide">
+      <div class="card" id="convCard"><h2>Messages</h2><ul class="list" id="convList"></ul><p class="note">You can message anyone who follows you. To message someone else, ask them to follow you first.</p></div>
+      <div class="card hide" id="threadCard">
+        <div class="stat" style="align-items:center"><button class="x" id="thBack">&larr; All messages</button><button class="x" id="thWho"></button></div>
+        <div id="thList" class="thread"></div>
+        <div class="row" style="margin-top:8px"><input type="text" class="grow" id="thIn" maxlength="1000" placeholder="Write a message"><button class="pri" id="thSend">Send</button></div>
+        <p class="note" id="thNote"></p>
+      </div>
+    </div>
+    <div id="socFeed">
     <div class="card">
       <h2>Post your progress</h2>
       <textarea id="pText" maxlength="500" placeholder="Hit all my goals today and slept 8 hours."></textarea>
@@ -665,13 +699,25 @@ section[hidden],.hide{display:none!important}
     </div>
     <div class="card">
       <h2>Community</h2>
+      <div class="chips" id="feedScope" style="margin-bottom:6px"><button class="chip" data-s="all" aria-pressed="true">Everyone</button><button class="chip" data-s="following" aria-pressed="false">Following</button></div>
       <div class="chips" id="groups" style="margin-bottom:6px"></div>
       <div id="feed"><p class="note">Loading posts...</p></div>
+    </div>
     </div>
   </section>
 </div>
 
 <button id="coachFab" aria-label="Open AI coach">Coach</button>
+<div id="pfSheet" hidden role="dialog" aria-label="Profile"><div class="set-in">
+  <div class="stat" style="align-items:center"><span></span><button class="x" id="pfClose">Close</button></div>
+  <div class="pf-head"><div class="pf-av" id="pfAv"></div><div><h2 id="pfName" style="margin:0"></h2><div class="note" id="pfUser"></div></div></div>
+  <p id="pfBio"></p>
+  <div class="row" style="gap:16px"><span class="note" id="pfCounts"></span><span class="tag hide" id="pfFriend">Friends</span></div>
+  <div class="row" style="margin-top:10px;gap:8px"><button class="pri grow" id="pfFollow">Follow</button><button class="grow" id="pfMsg">Message</button></div>
+  <p class="note" id="pfNote"></p>
+  <h3>Posts</h3><div id="pfPosts"></div>
+  <div class="row" style="margin-top:14px;gap:16px"><button class="x" id="pfBlock">Block</button><button class="x" id="pfReport">Report</button></div>
+</div></div>
 <div id="setSheet" hidden role="dialog" aria-label="Settings"><div class="set-in">
   <div class="stat" style="align-items:center"><h2 style="margin:0">Settings</h2><button class="x" id="setClose">Done</button></div>
   <div id="setVoiceSlot"></div>
@@ -1140,14 +1186,14 @@ $('#pGroup').innerHTML=groups.slice(1).map(x=>`<option>${x}</option>`).join('');
 function drawGroups(){$('#groups').innerHTML=groups.map(x=>`<button class="chip" aria-pressed="${x===g}" data-g="${x}">${x}</button>`).join('')}
 $('#groups').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g=b.dataset.g;drawGroups();drawFeed()});
 const ago=t=>{const s=(Date.now()-t)/1000;return s<60?'just now':s<3600?Math.floor(s/60)+'m ago':s<86400?Math.floor(s/3600)+'h ago':Math.floor(s/86400)+'d ago'};
-async function drawFeed(){const list=posts.filter(p=>g==='All'||p.group===g);
+async function drawFeed(){const list=posts.filter(p=>(g==='All'||p.group===g)&&socShow(p.uid));
   if(!db){$('#feed').innerHTML='<p class="note">Sign in to join the community: tap Sign in at the top of Home.</p>';return}
   if(!list.length){$('#feed').innerHTML='<p class="note">No posts here yet. Be the first to share a win.</p>';return}
   let names={};try{if(user)names=await user.profiles([...new Set(list.map(p=>p.uid).filter(Boolean))])||{}}catch(e){}
   $('#feed').innerHTML=list.map(p=>{const likes=Array.isArray(p.likes)?p.likes:[],mine=p.uid&&p.uid===me,liked=likes.includes(me);
-    return `<div class="post" data-id="${esc(p.id)}"><div class="row" style="justify-content:space-between"><span class="who" data-n="${esc(p.uid)}"></span><span class="tag">${esc(p.group)}</span></div><div class="meta">${ago(+p.t||0)}</div><p class="txt"></p><div class="row"><button class="x lk" style="color:${liked?'var(--acc)':'var(--soft)'}">${liked?'Liked':'Like'} (${likes.length})</button>${mine||owner?'<button class="x del">Delete</button>':''}${!mine?'<button class="x rep">'+(Array.isArray(p.reports)&&p.reports.includes(me)?'Reported':'Report')+'</button>':''}${owner&&Array.isArray(p.reports)&&p.reports.length?'<span class="tag">'+p.reports.length+' reports</span>':''}</div></div>`}).join('');
+    return `<div class="post" data-id="${esc(p.id)}"><div class="row" style="justify-content:space-between"><span class="who link" data-n="${esc(p.uid)}"></span><span class="tag">${esc(p.group)}</span></div><div class="meta">${ago(+p.t||0)}</div><p class="txt"></p><div class="row"><button class="x lk" style="color:${liked?'var(--acc)':'var(--soft)'}">${liked?'Liked':'Like'} (${likes.length})</button>${mine||owner?'<button class="x del">Delete</button>':''}${!mine?'<button class="x rep">'+(Array.isArray(p.reports)&&p.reports.includes(me)?'Reported':'Report')+'</button>':''}${owner&&Array.isArray(p.reports)&&p.reports.length?'<span class="tag">'+p.reports.length+' reports</span>':''}</div></div>`}).join('');
   [...$('#feed').querySelectorAll('.post')].forEach((el,i)=>{el.querySelector('.txt').textContent=list[i].text||'';const n=names[list[i].uid];el.querySelector('.who').textContent=(n&&n.name)||(list[i].uid===me?'You':'Member')})}
-$('#feed').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!db)return;const id=b.closest('.post').dataset.id,p=posts.find(x=>x.id===id);if(!p)return;const ref=db.doc('posts/'+id);
+$('#feed').addEventListener('click',async e=>{const w=e.target.closest('.who');if(w&&w.dataset.n){openProfile(w.dataset.n);return}const b=e.target.closest('button');if(!b||!db)return;const id=b.closest('.post').dataset.id,p=posts.find(x=>x.id===id);if(!p)return;const ref=db.doc('posts/'+id);
   try{if(b.classList.contains('lk')){const l=Array.isArray(p.likes)?[...p.likes]:[];const k=l.indexOf(me);k>=0?l.splice(k,1):l.push(me);await ref.update({likes:l})}
    else if(b.classList.contains('del')){await ref.delete()}
    else if(b.classList.contains('rep')){const r=Array.isArray(p.reports)?[...p.reports]:[];if(!r.includes(me)){r.push(me);await ref.update({reports:r})}}}
@@ -1695,6 +1741,87 @@ $('#nrList').addEventListener('click',e=>{const b=e.target.closest('button[data-
 function nrOpen(){show('near');nrDrawCats();const last=load('nrLast',null);if(last&&nr.lat==null){nr.lat=last.lat;nr.lon=last.lon;nr.label=last.label;nrSearch()}else if(nr.lat!=null){nrEnsureMap().then(ok=>{if(ok)nr.map.invalidateSize()})}else{nrStatus('Tap "Use my location" or type a city to start.');nrEnsureMap()}}
 $('#homeNear').addEventListener('click',nrOpen);$('#nrBack').addEventListener('click',()=>show('home'));
 
+
+
+/* ================= SOCIAL: profiles, follows, friends, messages (AuraTuned accounts) ================= */
+const SB=()=>window.__sb||null;
+let soc={me:null,ready:false,following:new Set(),followers:new Set(),blocked:new Set(),profs:{},scope:'all',open:null,unread:0,ch:null};
+function socShow(uid){if(soc.blocked.has(uid))return false;if(soc.scope==='following')return uid===soc.me||soc.following.has(uid);return true}
+const initials=n=>(String(n||'?').trim().split(/\s+/).map(x=>x[0]).join('').slice(0,2)||'?').toUpperCase();
+async function socInit(){const sb=SB();if(!sb)return false;if(soc.ready)return true;try{const {data}=await sb.auth.getSession();soc.me=data&&data.session?data.session.user.id:null}catch(e){}
+  if(!soc.me)return false;await socRefreshGraph();soc.ready=true;socLive();socUnread();return true}
+async function socRefreshGraph(){const sb=SB();const [a,b,c]=await Promise.all([sb.from('follows').select('followee').eq('follower',soc.me),sb.from('follows').select('follower').eq('followee',soc.me),sb.from('blocks').select('blocked').eq('blocker',soc.me)]);
+  soc.following=new Set((a.data||[]).map(x=>x.followee));soc.followers=new Set((b.data||[]).map(x=>x.follower));soc.blocked=new Set((c.data||[]).map(x=>x.blocked));
+  const fr=[...soc.following].filter(x=>soc.followers.has(x)).length;$('#spFollowers').textContent=soc.followers.size+' follower'+(soc.followers.size===1?'':'s');$('#spFollowing').textContent=soc.following.size+' following';$('#spFriends').textContent=fr+' friend'+(fr===1?'':'s')}
+async function socProfs(ids){const sb=SB(),need=[...new Set(ids)].filter(i=>i&&!soc.profs[i]);if(need.length){const {data}=await sb.from('profiles').select('id,name,username,bio').in('id',need);(data||[]).forEach(p=>soc.profs[p.id]=p)}return soc.profs}
+const pname=p=>p&&(p.name||(p.username?'@'+p.username:''))||'Member';
+function socNeedSignIn(el){el.innerHTML='<li><span class="t note">Sign in to your AuraTuned account to use friends and messages.'+(SB()?'':' Open auratuned.com or the AuraTuned app.')+'</span>'+(SB()?'<button class="x" id="socSignIn">Sign in</button>':'')+'</li>';const b=el.querySelector('#socSignIn');if(b)b.onclick=()=>openOnb()}
+/* tabs */
+function socTab(t){['feed','people','msgs'].forEach(k=>$('#soc'+(k==='feed'?'Feed':k==='people'?'People':'Msgs')).classList.toggle('hide',k!==t));$('#socTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+  if(t==='people')socPeople();if(t==='msgs')socConvs()}
+$('#socTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)socTab(b.dataset.t)});
+$('#feedScope').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s==='following'&&!(await socInit())){$('#feed').innerHTML='<p class="note">Sign in to see posts from people you follow.</p>';return}soc.scope=b.dataset.s;$('#feedScope').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawFeed()});
+/* my profile + people */
+async function socPeople(){if(!(await socInit())){$('#myProfCard').classList.add('hide');socNeedSignIn($('#ppList'));return}$('#myProfCard').classList.remove('hide');
+  const me=(await socProfs([soc.me]))[soc.me]||{};$('#spName').value=me.name||'';$('#spUser').value=me.username||'';$('#spBio').value=me.bio||'';
+  if(!me.username)$('#spNote').textContent='Pick a username so friends can find you.';await socRefreshGraph();socSearch('')}
+$('#spSave').addEventListener('click',async()=>{const sb=SB();if(!sb||!soc.me)return;const u=$('#spUser').value.trim().toLowerCase().replace(/^@/,''),n=$('#spName').value.trim().slice(0,40),bio=$('#spBio').value.trim().slice(0,160);
+  if(u&&!/^[a-z0-9_]{3,20}$/.test(u)){$('#spNote').textContent='Usernames are 3 to 20 letters, numbers or underscores.';return}
+  const {error}=await sb.from('profiles').update({name:n,username:u||null,bio}).eq('id',soc.me);
+  if(error){$('#spNote').textContent=/duplicate|unique/i.test(error.message)?'That username is taken. Try another.':'Couldn\'t save. Try again.';return}
+  soc.profs[soc.me]={id:soc.me,name:n,username:u||null,bio};$('#spNote').textContent='Saved.';if(n){try{prof={...(prof||{}),name:n};save('profile',prof);greet()}catch(e){}}});
+async function socSearch(q){const sb=SB();const el=$('#ppList');el.innerHTML='<li><span class="t note">Loading...</span></li>';q=q.trim().replace(/^@/,'').replace(/[%_,()]/g,' ').trim();
+  let req=sb.from('profiles').select('id,name,username,bio').neq('id',soc.me).limit(30);
+  if(q)req=req.or(`name.ilike.%${q}%,username.ilike.%${q}%`);else req=req.order('created_at',{ascending:false});
+  const {data,error}=await req;$('#ppTitle').textContent=q?'Results':'New members';
+  const rows=(data||[]).filter(p=>!soc.blocked.has(p.id));rows.forEach(p=>soc.profs[p.id]=p);
+  el.innerHTML=error?'<li><span class="t note">Couldn\'t load people.</span></li>':rows.length?rows.map(p=>socRow(p)).join(''):'<li><span class="t note">No one found.</span></li>'}
+function socRow(p){const f=soc.following.has(p.id),fb=soc.followers.has(p.id);return `<li class="pp-row" data-u="${esc(p.id)}"><span class="av">${esc(initials(pname(p)))}</span><span class="tx"><b>${esc(pname(p))}</b><small>${p.username?'@'+esc(p.username):''}${f&&fb?' · Friends':fb?' · Follows you':''}</small></span><button class="x fol">${f?'Following':'Follow'}</button></li>`}
+$('#ppGo').addEventListener('click',()=>socSearch($('#ppQ').value));$('#ppQ').addEventListener('keydown',e=>{if(e.key==='Enter')socSearch($('#ppQ').value)});
+$('#ppList').addEventListener('click',async e=>{const li=e.target.closest('[data-u]');if(!li)return;const id=li.dataset.u;if(e.target.closest('.fol')){await socToggleFollow(id);li.outerHTML=socRow(soc.profs[id]||{id})}else openProfile(id)});
+async function socList(kind){const ids=kind==='followers'?[...soc.followers]:kind==='following'?[...soc.following]:[...soc.following].filter(x=>soc.followers.has(x));await socProfs(ids);$('#ppTitle').textContent=kind[0].toUpperCase()+kind.slice(1);
+  $('#ppList').innerHTML=ids.length?ids.map(i=>socRow(soc.profs[i]||{id:i})).join(''):'<li><span class="t note">No one here yet.</span></li>'}
+$('#spFollowers').addEventListener('click',()=>socList('followers'));$('#spFollowing').addEventListener('click',()=>socList('following'));$('#spFriends').addEventListener('click',()=>socList('friends'));
+async function socToggleFollow(id){const sb=SB();if(!(await socInit()))return openOnb();if(soc.following.has(id)){await sb.from('follows').delete().eq('follower',soc.me).eq('followee',id);soc.following.delete(id)}else{const {error}=await sb.from('follows').insert({follower:soc.me,followee:id});if(!error)soc.following.add(id)}await socRefreshGraph()}
+/* profile sheet */
+async function openProfile(id){if(!id)return;const ok=await socInit();const sb=SB();if(!sb){return}const p=(await socProfs([id]))[id]||{id};soc.pf=id;
+  $('#pfAv').textContent=initials(pname(p));$('#pfName').textContent=pname(p);$('#pfUser').textContent=p.username?'@'+p.username:'';$('#pfBio').textContent=p.bio||'';$('#pfNote').textContent='';
+  const [a,b]=await Promise.all([sb.from('follows').select('*',{count:'exact',head:true}).eq('followee',id),sb.from('follows').select('*',{count:'exact',head:true}).eq('follower',id)]);
+  $('#pfCounts').textContent=(a.count||0)+' followers · '+(b.count||0)+' following';
+  const mine=id===soc.me,f=soc.following.has(id),fb=soc.followers.has(id),bl=soc.blocked.has(id);
+  $('#pfFriend').classList.toggle('hide',!(f&&fb));$('#pfFollow').hidden=mine||bl;$('#pfFollow').textContent=f?'Following':(fb?'Follow back':'Follow');$('#pfMsg').hidden=mine||bl;$('#pfBlock').hidden=mine;$('#pfReport').hidden=mine;$('#pfBlock').textContent=bl?'Unblock':'Block';
+  if(!ok&&!mine)$('#pfNote').textContent='Sign in to follow or message people.';
+  const theirs=posts.filter(x=>x.uid===id).slice(0,10);$('#pfPosts').innerHTML=theirs.length?theirs.map(x=>`<div class="post"><div class="meta">${ago(+x.t||0)} · ${esc(x.group)}</div><p class="txt">${esc(x.text||'')}</p></div>`).join(''):'<p class="note">No posts yet.</p>';
+  $('#pfSheet').hidden=false}
+$('#pfClose').addEventListener('click',()=>$('#pfSheet').hidden=true);$('#pfSheet').addEventListener('click',e=>{if(e.target.id==='pfSheet')$('#pfSheet').hidden=true});
+$('#pfFollow').addEventListener('click',async()=>{await socToggleFollow(soc.pf);openProfile(soc.pf)});
+$('#pfMsg').addEventListener('click',async()=>{if(!(await socInit()))return openOnb();if(!soc.followers.has(soc.pf)){$('#pfNote').textContent='They need to follow you before you can message them. Follow them and ask them to follow you back.';return}$('#pfSheet').hidden=true;show('comm');socTab('msgs');socThread(soc.pf)});
+$('#pfBlock').addEventListener('click',async()=>{const sb=SB();if(!(await socInit()))return;const id=soc.pf;
+  if(soc.blocked.has(id)){await sb.from('blocks').delete().eq('blocker',soc.me).eq('blocked',id)}else{if($('#pfBlock').dataset.arm!=='1'){$('#pfBlock').dataset.arm='1';$('#pfBlock').textContent='Tap again to block';setTimeout(()=>{$('#pfBlock').dataset.arm='';},4000);return}
+    await sb.from('blocks').insert({blocker:soc.me,blocked:id});await sb.from('follows').delete().eq('follower',soc.me).eq('followee',id);await sb.from('follows').delete().eq('follower',id).eq('followee',soc.me)}
+  $('#pfBlock').dataset.arm='';await socRefreshGraph();drawFeed();openProfile(id)});
+$('#pfReport').addEventListener('click',async()=>{const sb=SB();if(!(await socInit()))return;const {error}=await sb.from('user_reports').insert({reporter:soc.me,target:soc.pf,reason:'Reported from profile'});$('#pfNote').textContent=error?'Couldn\'t send the report.':'Thanks. We\'ll review this account. You can also block them.'});
+/* messages */
+async function socConvs(){const el=$('#convList');$('#threadCard').classList.add('hide');$('#convCard').classList.remove('hide');if(!(await socInit()))return socNeedSignIn(el);
+  const sb=SB();const {data}=await sb.from('messages').select('id,sender,recipient,body,created_at,read_at').or(`sender.eq.${soc.me},recipient.eq.${soc.me}`).order('created_at',{ascending:false}).limit(400);
+  const conv={};(data||[]).forEach(m=>{const o=m.sender===soc.me?m.recipient:m.sender;if(soc.blocked.has(o))return;const c=conv[o]=conv[o]||{o,last:m,unread:0};if(m.recipient===soc.me&&!m.read_at)c.unread++});
+  const list=Object.values(conv);await socProfs(list.map(c=>c.o));
+  el.innerHTML=list.length?list.map(c=>{const p=soc.profs[c.o]||{};return `<li class="pp-row" data-c="${esc(c.o)}"><span class="av">${esc(initials(pname(p)))}</span><span class="tx"><b>${esc(pname(p))}${c.unread?` <span class="badge">${c.unread}</span>`:''}</b><small>${c.last.sender===soc.me?'You: ':''}${esc(c.last.body.slice(0,60))}</small></span><small class="note">${ago(Date.parse(c.last.created_at))}</small></li>`}).join(''):'<li><span class="t note">No messages yet. Open someone\'s profile in People to start a chat.</span></li>'}
+$('#convList').addEventListener('click',e=>{const li=e.target.closest('[data-c]');if(li)socThread(li.dataset.c)});
+async function socThread(o){if(!(await socInit()))return;soc.open=o;const sb=SB();const p=(await socProfs([o]))[o]||{};$('#thWho').textContent=pname(p);$('#convCard').classList.add('hide');$('#threadCard').classList.remove('hide');$('#thNote').textContent='';
+  const {data}=await sb.from('messages').select('id,sender,recipient,body,created_at,read_at').or(`and(sender.eq.${soc.me},recipient.eq.${o}),and(sender.eq.${o},recipient.eq.${soc.me})`).order('created_at',{ascending:true}).limit(300);
+  soc.thread=data||[];socDrawThread();await sb.from('messages').update({read_at:new Date().toISOString()}).eq('recipient',soc.me).eq('sender',o).is('read_at',null);socUnread();
+  if(!soc.followers.has(o))$('#thNote').textContent='They don\'t follow you, so you can\'t send new messages to them right now.'}
+function socDrawThread(){const el=$('#thList');el.innerHTML=soc.thread.map(m=>`<div class="bub ${m.sender===soc.me?'me':''}">${esc(m.body)}<small>${new Date(m.created_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></div>`).join('')||'<p class="note">Say hi!</p>';el.scrollTop=el.scrollHeight}
+async function socSend(){const sb=SB(),t=$('#thIn').value.trim();if(!t||!soc.open)return;$('#thSend').disabled=true;const {data,error}=await sb.from('messages').insert({sender:soc.me,recipient:soc.open,body:t.slice(0,1000)}).select().single();$('#thSend').disabled=false;
+  if(error){$('#thNote').textContent='Couldn\'t send. They need to follow you to get messages from you.';return}$('#thIn').value='';soc.thread.push(data);socDrawThread()}
+$('#thSend').addEventListener('click',socSend);$('#thIn').addEventListener('keydown',e=>{if(e.key==='Enter')socSend()});$('#thBack').addEventListener('click',()=>{soc.open=null;socConvs()});$('#thWho').addEventListener('click',()=>openProfile(soc.open));
+async function socUnread(){const sb=SB();if(!sb||!soc.me)return;const {count}=await sb.from('messages').select('*',{count:'exact',head:true}).eq('recipient',soc.me).is('read_at',null);soc.unread=count||0;
+  const b=$('#msgBadge');b.textContent=soc.unread;b.classList.toggle('hide',!soc.unread);const nb=document.querySelector('nav button[data-v=comm]');if(nb)nb.dataset.badge=soc.unread?String(soc.unread):''}
+function socLive(){const sb=SB();if(soc.ch||!sb)return;soc.ch=sb.channel('soc-'+soc.me).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'recipient=eq.'+soc.me},async pl=>{const m=pl.new;if(soc.blocked.has(m.sender))return;
+    if(soc.open===m.sender&&!$('#threadCard').classList.contains('hide')){soc.thread.push(m);socDrawThread();await sb.from('messages').update({read_at:new Date().toISOString()}).eq('id',m.id)}else if(!$('#socMsgs').classList.contains('hide'))socConvs();socUnread()})
+  .on('postgres_changes',{event:'*',schema:'public',table:'follows',filter:'followee=eq.'+soc.me},()=>socRefreshGraph()).subscribe()}
+setTimeout(()=>{socInit()},1500);
 
 /* ================= SETTINGS + SHORTCUTS ================= */
 function openSettings(focusVoice){const vc=$('#voiceCard');if(vc&&vc.parentElement.id!=='setVoiceSlot')$('#setVoiceSlot').appendChild(vc);$('#setSheet').hidden=false;try{drawVoices()}catch(e){}if(focusVoice)setTimeout(()=>{try{vc.scrollIntoView({block:'start'})}catch(e){}},50)}
