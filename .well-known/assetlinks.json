@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.auratuned.app",
+        "sha256_cert_fingerprints": ["8F:87:64:A8:E7:08:F0:B4:30:96:21:AD:D4:E8:AA:CE:4D:EC:90:8D:0A:F6:9D:C1:09:9A:5D:7B:89:85:25:F1"]
+      }
+    }]
