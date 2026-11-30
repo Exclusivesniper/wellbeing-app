@@ -351,6 +351,10 @@ section[hidden],.hide{display:none!important}
       <p class="big" id="today"></p>
       <div class="row"><button id="nextM">Another one</button><button id="saveM">Save</button><button id="disM" title="Hide this mantra">Not for me</button><button id="readM" class="hide">Read aloud</button></div>
     </div>
+    <div class="card" id="favCard">
+      <h2>My saved mantras <span class="note" id="favN"></span></h2>
+      <ul class="list" id="favs"></ul>
+    </div>
     <div class="card">
       <h2>Journal</h2>
       <label class="l">3 things I'm grateful for</label>
@@ -371,7 +375,6 @@ section[hidden],.hide{display:none!important}
       <h2>Make your own</h2>
       <p class="note" style="margin:0 0 8px">Start with "I am", "I can" or "I choose" and keep it in the present tense.</p>
       <div class="row"><input type="text" class="grow" id="newM" placeholder="I choose calm over chaos" maxlength="120"><button class="pri" id="addM">Add</button></div>
-      <h3>Favorites</h3><ul class="list" id="favs"></ul>
     </div>
     <div class="card">
       <h2>Mantra games</h2>
@@ -778,12 +781,12 @@ const allM=Object.values(lib).flat();
 let mcat='Calm',favs=load('favs',[]),mDis=load('mDis',[]),mi=Math.floor(Date.now()/864e5)%allM.length,tts=null;
 const okM=m=>!mDis.includes(m);
 function fixMi(){if(!allM.some(okM))return;let n=0;while(!okM(allM[mi])&&n++<allM.length)mi=(mi+1)%allM.length}
-function showM(){fixMi();$('#today').textContent=allM.some(okM)?allM[mi]:'You hid every built-in mantra. Bring some back under Hidden mantras, or make your own below.'}
+function showM(){fixMi();setTimeout(()=>{$('#saveM').textContent=favs.includes(allM[mi])?'Saved ✓':'Save'},0);$('#today').textContent=allM.some(okM)?allM[mi]:'You hid every built-in mantra. Bring some back under Hidden mantras, or make your own below.'}
 function drawDis(){$('#disWrap').classList.toggle('hide',!mDis.length);$('#disN').textContent=mDis.length;$('#disList').innerHTML=mDis.map((m,i)=>`<li><span class="t">${esc(m)}</span><button class="x" data-i="${i}">Show again</button></li>`).join('')}
 function disM(m){if(!m||mDis.includes(m))return;mDis.push(m);save('mDis',mDis);showM();drawMlist();drawDis()}
 function drawMcats(){$('#mcats').innerHTML=Object.keys(lib).map(c=>`<button class="chip" aria-pressed="${c===mcat}" data-c="${c}">${c}</button>`).join('')}
 function drawMlist(){const l=lib[mcat].map((m,i)=>[m,i]).filter(([m])=>okM(m));$('#mlist').innerHTML=l.length?l.map(([m,i])=>`<li><span class="t">${esc(m)}</span><button class="x" data-i="${i}">${favs.includes(m)?'Saved':'Save'}</button><button class="x" data-d="${i}" aria-label="Not for me" title="Not for me">Hide</button></li>`).join(''):'<li><span class="t note">You hid everything in this category.</span></li>'}
-function drawFavs(){$('#favs').innerHTML=favs.length?favs.map((f,i)=>`<li><span class="t">${esc(f)}</span><button class="x" data-i="${i}">Remove</button></li>`).join(''):'<li><span class="t note">Nothing saved yet.</span></li>'}
+function drawFavs(){$('#favN').textContent=favs.length?'('+favs.length+')':'';$('#favs').innerHTML=favs.length?favs.map((f,i)=>`<li><span class="t">${esc(f)}</span>${tts?`<button class="x" data-r="${i}">Read</button>`:''}<button class="x" data-i="${i}">Remove</button></li>`).join(''):'<li><span class="t note">Nothing saved yet. Tap Save on any mantra, or make your own below.</span></li>';if(typeof allM!=='undefined')$('#saveM').textContent=favs.includes(allM[mi])?'Saved ✓':'Save'}
 function addFav(m){if(m&&!favs.includes(m)){favs.unshift(m);save('favs',favs);drawFavs();drawMlist();if(window.drawMl)drawMl()}}
 $('#mcats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mcat=b.dataset.c;drawMcats();drawMlist()});
 $('#mlist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d!=null)disM(lib[mcat][+b.dataset.d]);else addFav(lib[mcat][+b.dataset.i])});
@@ -795,7 +798,7 @@ $('#saveM').addEventListener('click',()=>addFav(allM[mi]));
 $('#readM').addEventListener('click',()=>{if(tts)tts.speak(allM[mi]).catch(()=>{})});
 $('#addM').addEventListener('click',()=>{const v=$('#newM').value.trim();if(!v)return;addFav(v);$('#newM').value=''});
 $('#newM').addEventListener('keydown',e=>{if(e.key==='Enter')$('#addM').click()});
-$('#favs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;favs.splice(+b.dataset.i,1);save('favs',favs);drawFavs();drawMlist();if(window.drawMl)drawMl()});
+$('#favs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r!=null){if(tts)tts.speak(favs[+b.dataset.r]).catch(()=>{});return}favs.splice(+b.dataset.i,1);save('favs',favs);drawFavs();drawMlist();if(window.drawMl)drawMl()});
 const A=['I am','I choose to be','Today I am','I keep becoming','I am proud to be'],B=['fearless','patient','unstoppable','grateful','focused','at peace','disciplined','magnetic'],C=['in every room I walk into.','with every breath.','no matter what today brings.','one step at a time.','and it shows.','because I decided to be.'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];let lastRemix='';
 $('#spin').addEventListener('click',()=>{let n=0;const t=setInterval(()=>{lastRemix=`${pick(A)} ${pick(B)} ${pick(C)}`;$('#remix').textContent=lastRemix;if(++n>7){clearInterval(t);bumpStreak()}},70)});
@@ -1210,7 +1213,7 @@ drawCats();drawPresets();setHP(headphones);syncC();showM();drawMcats();drawMlist
 
 if(window.claude&&claude.use){
   claude.use('sample').then(s=>{sample=s;if(!s)$('#coachNote').textContent='Sign in to use your AI coach: tap Sign in at the top of Home.'}).catch(()=>{});
-  claude.use('tts').then(t=>{tts=t;if(t)$('#readM').classList.remove('hide')}).catch(()=>{});
+  claude.use('tts').then(t=>{tts=t;if(t){$('#readM').classList.remove('hide');drawFavs()}}).catch(()=>{});
   Promise.all([claude.use('db'),claude.use('user')]).then(async([d,u])=>{db=d;user=u;
     if(u){try{me=await u.id();owner=!!(await u.isOwner())}catch(e){}}
     if(!d){drawFeed();return}
