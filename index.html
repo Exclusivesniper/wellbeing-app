@@ -320,7 +320,8 @@ section[hidden],.hide{display:none!important}
       <div class="stat"><span>Mindful minutes</span><span id="mTot">0</span></div>
       <p class="note" id="mSess" style="margin:4px 0 0"></p>
       <div class="row" style="margin-top:10px"><label class="row" style="gap:8px;font-weight:700"><input type="checkbox" class="chk" id="mVoice" checked> Voice guidance</label></div>
-      <p class="note">The guide talks you through each step and breathes with you, counting every second. Change the voice under Mind, Voice.</p>
+      <div class="row" style="gap:16px;margin-top:6px"><label class="row" style="gap:8px;font-weight:700"><input type="checkbox" class="chk" id="mCount" checked> Count seconds</label><label class="row" style="gap:8px;font-weight:700"><input type="checkbox" class="chk" id="mSnd"> Breath sound</label></div>
+      <p class="note">The guide tells you exactly when to breathe in, hold and exhale. Turn on Breath sound to hear a breath you can copy. Change the voice under Mind, Voice.</p>
     </div>
     <div class="card">
       <h2>Guided meditations</h2>
@@ -331,7 +332,7 @@ section[hidden],.hide{display:none!important}
       <div class="chips" id="bPat"></div>
       <div class="breath"><div class="bc" id="bCircle"></div><b id="bTxt">Ready</b></div>
       <p class="note" id="bMantra" style="text-align:center;margin:0 0 10px"></p>
-      <div class="row" style="margin-bottom:10px;gap:16px"><label class="row" style="gap:8px;font-weight:700"><input type="checkbox" class="chk" id="bVoice" checked> Voice</label><label class="row" style="gap:8px;font-weight:700"><input type="checkbox" class="chk" id="bCount" checked> Count every second</label></div>
+      <div class="row" style="margin-bottom:10px;gap:16px"><label class="row" style="gap:8px;font-weight:700"><input type="checkbox" class="chk" id="bVoice" checked> Voice</label><label class="row" style="gap:8px;font-weight:700"><input type="checkbox" class="chk" id="bCount" checked> Count seconds</label><label class="row" style="gap:8px;font-weight:700"><input type="checkbox" class="chk" id="bSnd"> Breath sound</label></div>
       <div class="row"><select id="bLen" style="width:auto"><option value="1">1 min</option><option value="3" selected>3 min</option><option value="5">5 min</option><option value="10">10 min</option></select><button class="pri grow" id="bGo">Start</button></div>
     </div>
     <div class="card">
@@ -800,8 +801,9 @@ function drawVoices(){const sel=$('#vSel');if(!sel)return;const dv=devVoices();l
   $('#vRate').value=vPref.r;$('#vRateV').textContent=(vPref.r/100).toFixed(2).replace(/0$/,'')+'x';$('#vPitch').value=vPref.p;$('#vPitchV').textContent=vPref.p===100?'normal':(vPref.p<100?'lower':'higher');
   $('#vPitchW').classList.toggle('hide',sel.value.startsWith('c:'));
   $('#vNote').textContent=tts?'AuraTuned voices sound the most natural. Device voices are used for the quiet mantra layer, since they can whisper.':(dv.some(v=>vq(v)<=1)?'Voices marked HD sound the most natural.':'Tip: for more natural voices, install extra voices in your phone settings (Text-to-speech or Spoken content), then reopen the app.')}
+let ttsBusy=false;function isSpeaking(){try{return ttsBusy||(window.speechSynthesis&&speechSynthesis.speaking)}catch(e){return ttsBusy}}
 function speak(text,o={}){const r=(vPref.r/100)*(o.rm||1);
-  if(!o.dev&&usingClaude())return tts.speak(text,{voice:(vPref.v||'c:airy').slice(2),rate:Math.max(.7,Math.min(1.5,r))}).catch(()=>{});
+  if(!o.dev&&usingClaude()){ttsBusy=true;const p=tts.speak(text,{voice:(vPref.v||'c:airy').slice(2),rate:Math.max(.7,Math.min(1.5,r))});p.then(()=>{ttsBusy=false},()=>{ttsBusy=false});return p}
   try{if(!window.speechSynthesis)return;if(!o.queue)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),v=devVoice();if(v){u.voice=v;u.lang=v.lang}u.rate=r;u.pitch=vPref.p/100;if(o.vol!=null)u.volume=o.vol;speechSynthesis.speak(u)}catch(e){}}
 function stopSpeak(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}try{tts&&tts.stop&&tts.stop()}catch(e){}}
 function canSpeak(){return !!tts||!!window.speechSynthesis}
@@ -1050,10 +1052,21 @@ if(window.requestAnimationFrame)requestAnimationFrame(figLoop);
 /* ================= BREATHING ================= */
 const pats=[{n:'Box 4-4-4-4',s:[4,4,4,4]},{n:'Relax 4-7-8',s:[4,7,8,0]},{n:'Calm 5-5',s:[5,0,5,0]},{n:'Energize 2-2',s:[2,0,2,0]}];
 let bp=0,bRun=null;
-const bLbl=['Breathe in','Hold','Breathe out','Hold'],NUMW=['','two','three','four','five','six','seven','eight','nine','ten'];
+const brOpt=load('brOpt',{});['mVoice','mCount','mSnd','bVoice','bCount','bSnd'].forEach(id=>{const el=$('#'+id);if(!el)return;if(id in brOpt)el.checked=brOpt[id];el.addEventListener('change',()=>{brOpt[id]=el.checked;save('brOpt',brOpt)})});
+const bLbl=['Breathe in','Hold','Exhale','Hold'],bSay=['Breathe in','Hold','Exhale','Hold'],bSay1=['Breathe in through your nose','Hold your breath','Exhale slowly through your mouth','Hold, empty'],NUMW=['','two','three','four','five','six','seven','eight','nine','ten'];
 function drawPat(){$('#bPat').innerHTML=pats.map((p,i)=>`<button class="chip" aria-pressed="${i===bp}" data-i="${i}">${p.n}</button>`).join('')}
 $('#bPat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;bp=+b.dataset.i;drawPat()});
 /* Breath guide: runs a pattern second by second, moves the circle, speaks each phase and count. */
+/* Breath sound: soft filtered noise that rises on the in-breath and falls on the out-breath. */
+let brNoise=null,brCur=null;
+function breathSndStop(){if(brCur&&ctx){const t=ctx.currentTime;try{brCur.g.gain.cancelScheduledValues(t);brCur.g.gain.setTargetAtTime(0,t,.08);brCur.src.stop(t+.5)}catch(e){}}brCur=null}
+function breathSnd(ph,d){try{ac();if(ctx.state==='suspended')ctx.resume();breathSndStop();if(ph===1||ph===3||!d)return;
+  if(!brNoise){const n=ctx.sampleRate*2,b=ctx.createBuffer(1,n,ctx.sampleRate),x=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;l=(l+0.04*w)/1.04;x[i]=l*3.2+w*0.12}brNoise=b}
+  const t=ctx.currentTime,src=ctx.createBufferSource();src.buffer=brNoise;src.loop=true;
+  const f=ctx.createBiquadFilter();f.type='bandpass';f.Q.value=0.7;const f2=ctx.createBiquadFilter();f2.type='lowpass';f2.frequency.value=2600;const g=ctx.createGain();g.gain.setValueAtTime(0.0001,t);
+  if(ph===0){f.frequency.setValueAtTime(500,t);f.frequency.linearRampToValueAtTime(1300,t+d*0.9);g.gain.linearRampToValueAtTime(0.32,t+d*0.35);g.gain.linearRampToValueAtTime(0.22,t+d*0.8);g.gain.linearRampToValueAtTime(0.0001,t+d*0.97)}
+  else{f.frequency.setValueAtTime(1100,t);f.frequency.linearRampToValueAtTime(420,t+d*0.95);g.gain.linearRampToValueAtTime(0.36,t+Math.min(.5,d*0.15));g.gain.linearRampToValueAtTime(0.0001,t+d*0.97)}
+  src.connect(f).connect(f2).connect(g).connect(out||ctx.destination);src.start(t);src.stop(t+d+0.2);brCur={src,g}}catch(e){}}
 function brPlay(o){const st={ph:-1,sec:0,cyc:0,paused:false,t:null,start:Date.now()};const s=o.s;
   function nextPh(ph){let n=ph;do{n=(n+1)%4}while(s[n]===0);return n}
   function tick(){if(st.paused)return;
@@ -1061,16 +1074,16 @@ function brPlay(o){const st={ph:-1,sec:0,cyc:0,paused:false,t:null,start:Date.no
       if(st.ph>=0&&np===0&&!st.res){st.cyc++;if((o.cycles&&st.cyc>=o.cycles)||(o.end&&Date.now()>=o.end)){finish();return}}
       st.res=false;st.ph=np;st.sec=0;const d=s[np];o.circle.style.transitionDuration=d+'s';
       if(np===0)o.circle.style.transform='scale(2.2)';else if(np===2)o.circle.style.transform='scale(1)';
-      o.txt.textContent=bLbl[np];if(o.voice())speak(bLbl[np])}
-    else if(o.voice()&&o.count()&&NUMW[st.sec])speak(NUMW[st.sec]);
+      o.txt.textContent=bLbl[np];if(o.snd&&o.snd())breathSnd(np,d);if(o.voice())speak((st.cyc===0?bSay1:bSay)[np])}
+    else if(o.voice()&&o.count()&&NUMW[st.sec]&&!isSpeaking())speak(NUMW[st.sec]);
     if(st.sec>0)o.txt.textContent=bLbl[st.ph]+' · '+(st.sec+1);
     st.sec++;st.t=setTimeout(tick,1000)}
   function finish(){clearTimeout(st.t);o.circle.style.transitionDuration='2s';o.circle.style.transform='scale(1)';if(o.done)o.done()}
   tick();
-  return{stop(){clearTimeout(st.t);st.paused=true;o.circle.style.transform='scale(1)'},pause(){st.paused=true;clearTimeout(st.t)},resume(){if(!st.paused)return;st.paused=false;if(st.ph>=0){st.ph=(st.ph+3)%4;st.sec=99;st.res=true}tick()}}}
+  return{stop(){clearTimeout(st.t);st.paused=true;breathSndStop();o.circle.style.transform='scale(1)'},pause(){st.paused=true;clearTimeout(st.t);breathSndStop()},resume(){if(!st.paused)return;st.paused=false;if(st.ph>=0){st.ph=(st.ph+3)%4;st.sec=99;st.res=true}tick()}}}
 function bStop(done){if(!bRun)return;bRun.g.stop();bRun=null;$('#bGo').textContent='Start';$('#bTxt').textContent=done?'Nice work':'Ready';$('#bCircle').style.transform='scale(1)';if(done){if($('#bVoice').checked)speak('Nice work.');bumpStreak()}else stopSpeak()}
 $('#bGo').addEventListener('click',()=>{if(bRun)return bStop(false);$('#bGo').textContent='Stop';$('#bMantra').textContent=allM[mi];
-  bRun={};bRun.g=brPlay({s:pats[bp].s,end:Date.now()+(+$('#bLen').value)*60000,circle:$('#bCircle'),txt:$('#bTxt'),voice:()=>$('#bVoice').checked,count:()=>$('#bCount').checked,done:()=>bStop(true)})});
+  bRun={};bRun.g=brPlay({s:pats[bp].s,end:Date.now()+(+$('#bLen').value)*60000,circle:$('#bCircle'),txt:$('#bTxt'),voice:()=>$('#bVoice').checked,count:()=>$('#bCount').checked,snd:()=>$('#bSnd').checked,done:()=>bStop(true)})});
 
 /* ================= PROFILE / ONBOARDING ================= */
 let prof=load('profile',null);
@@ -1125,7 +1138,7 @@ function startMed(cfg){if(mRun)endMed(false);const b=bgByName(cfg.bg);if(b)playC
 function mTick(){if(!mRun||mRun.paused)return;const r=mRun,c=r.cfg;
   if(c.l){let k=-1;c.l.forEach((x,i)=>{if(r.el>=x[0])k=i});if(k!==r.li){r.li=k;if(k>=0){const x=c.l[k][1];if(r.br){r.br.stop();r.br=null}
       if(x&&x.br){$('#mLine').textContent='Breathe with me';$('#mOrb').classList.add('hide');$('#mBreath').classList.remove('hide');
-        r.br=brPlay({s:x.br,cycles:x.n,circle:$('#mCircle'),txt:$('#mBtxt'),voice:()=>$('#mVoice').checked,count:()=>true,done:()=>{if(mRun)mRun.br=null;$('#mBreath').classList.add('hide');$('#mOrb').classList.remove('hide');$('#mLine').textContent=''}})}
+        r.br=brPlay({s:x.br,cycles:x.n,circle:$('#mCircle'),txt:$('#mBtxt'),voice:()=>$('#mVoice').checked,count:()=>$('#mCount').checked,snd:()=>$('#mSnd').checked,done:()=>{if(mRun)mRun.br=null;$('#mBreath').classList.add('hide');$('#mOrb').classList.remove('hide');$('#mLine').textContent=''}})}
       else{$('#mBreath').classList.add('hide');$('#mOrb').classList.remove('hide');$('#mLine').textContent=x;say(x)}}}}
   if(c.bellEvery&&r.el>0&&r.el%(c.bellEvery*60)===0)bell();
   const left=r.total-r.el;$('#mLeft').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');$('#mBar').style.width=r.el/r.total*100+'%';
@@ -1189,7 +1202,7 @@ $('#shareClose').addEventListener('click',()=>$('#shareM').hidden=true);
 $('#shareGo').addEventListener('click',async()=>{try{const f=new File([shareBlob],'my-progress.png',{type:'image/png'});if(navigator.canShare({files:[f]}))await navigator.share({files:[f],text:'My progress on AuraTuned'});else throw 0}catch(e){$('#shareNote').textContent='Sharing isn\'t available here. Long-press the image to save it instead.'}});
 
 /* ================= BACKUP ================= */
-const BK=['streak','voice','mDis','mixes','hp','favs','rep','wlog','steps','food','water','tgt','goals','perfect','focus','profile','med','checkin','stackLog','journal','myR','gym','ghist'];
+const BK=['streak','brOpt','voice','mDis','mixes','hp','favs','rep','wlog','steps','food','water','tgt','goals','perfect','focus','profile','med','checkin','stackLog','journal','myR','gym','ghist'];
 $('#bkCopy').addEventListener('click',async()=>{const d={};BK.forEach(k=>{const v=load(k,undefined);if(v!==undefined)d[k]=v});const txt=JSON.stringify({wellbeing:1,d});$('#bkText').value=txt;
   try{await navigator.clipboard.writeText(txt);$('#bkNote').textContent='Backup copied. Paste it into your notes.'}catch(e){$('#bkNote').textContent='Select the text below and copy it.'}});
 $('#bkLoad').addEventListener('click',()=>{try{const j=JSON.parse($('#bkText').value);if(!j||j.wellbeing!==1||typeof j.d!=='object')throw 0;Object.keys(j.d).forEach(k=>{if(BK.includes(k))save(k,j.d[k])});$('#bkNote').textContent='Restored. Reloading...';setTimeout(()=>location.reload(),800)}catch(e){$('#bkNote').textContent='That doesn\'t look like a AuraTuned backup.'}});
