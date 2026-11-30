@@ -1205,7 +1205,15 @@ $('#shareGo').addEventListener('click',async()=>{try{const f=new File([shareBlob
 const BK=['streak','brOpt','voice','mDis','mixes','hp','favs','rep','wlog','steps','food','water','tgt','goals','perfect','focus','profile','med','checkin','stackLog','journal','myR','gym','ghist'];
 $('#bkCopy').addEventListener('click',async()=>{const d={};BK.forEach(k=>{const v=load(k,undefined);if(v!==undefined)d[k]=v});const txt=JSON.stringify({wellbeing:1,d});$('#bkText').value=txt;
   try{await navigator.clipboard.writeText(txt);$('#bkNote').textContent='Backup copied. Paste it into your notes.'}catch(e){$('#bkNote').textContent='Select the text below and copy it.'}});
-$('#bkLoad').addEventListener('click',()=>{try{const j=JSON.parse($('#bkText').value);if(!j||j.wellbeing!==1||typeof j.d!=='object')throw 0;Object.keys(j.d).forEach(k=>{if(BK.includes(k))save(k,j.d[k])});$('#bkNote').textContent='Restored. Reloading...';setTimeout(()=>location.reload(),800)}catch(e){$('#bkNote').textContent='That doesn\'t look like a AuraTuned backup.'}});
+/* Merge a backup into what is already here: lists are combined without duplicates, day-by-day logs are combined, counters keep the higher value. */
+function bkMerge(cur,inc){if(cur===undefined||cur===null)return inc;if(inc===undefined||inc===null)return cur;
+  if(Array.isArray(cur)&&Array.isArray(inc)){const seen=new Set(cur.map(x=>JSON.stringify(x))),outA=cur.slice();inc.forEach(x=>{const k=JSON.stringify(x);if(!seen.has(k)){seen.add(k);outA.push(x)}});return outA}
+  if(typeof cur==='object'&&typeof inc==='object'&&!Array.isArray(cur)&&!Array.isArray(inc)){
+    if(typeof cur.n==='number'&&typeof inc.n==='number')return inc.n>cur.n?inc:cur;
+    if(typeof cur.min==='number'&&typeof inc.min==='number')return inc.min>cur.min?inc:cur;
+    const o={...cur};Object.keys(inc).forEach(k=>{o[k]=k in cur?bkMerge(cur[k],inc[k]):inc[k]});return o}
+  return inc}
+$('#bkLoad').addEventListener('click',()=>{try{const j=JSON.parse($('#bkText').value);if(!j||j.wellbeing!==1||typeof j.d!=='object')throw 0;let n=0;Object.keys(j.d).forEach(k=>{if(BK.includes(k)){save(k,bkMerge(load(k,undefined),j.d[k]));n++}});$('#bkNote').textContent='Merged '+n+' sections into this app. Nothing here was erased. Reloading...';setTimeout(()=>location.reload(),2500)}catch(e){$('#bkNote').textContent='That doesn\'t look like a AuraTuned backup.'}});
 
 /* ================= JOURNAL ================= */
 const prompts=['What would make tomorrow a great day?','What is one thing you are proud of today?','What drained your energy today, and what can you change?','Who helped you recently, and how?','What did you learn today?','What is one habit you want to build this week?','What are you avoiding, and what is one small step toward it?'];
