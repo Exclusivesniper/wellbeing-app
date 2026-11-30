@@ -406,7 +406,12 @@ section[hidden],.hide{display:none!important}
         <label class="l" for="rcEvery">Remind me while the app is open</label>
         <select id="rcEvery"><option value="0">Off</option><option value="20">Every 20 min</option><option value="45">Every 45 min</option><option value="90">Every 90 min</option></select>
         <p class="note">Ask yourself "am I dreaming?" and really check. The habit carries into your dreams.</p>
-      </div>
+        <h3>Phone notifications</h3>
+        <p class="note" style="margin-top:0">Get reality-check reminders on your phone, even when the app is closed.</p>
+        <div class="g2"><div><label class="l" for="rpEvery">How often</label><select id="rpEvery"><option value="30">Every 30 min</option><option value="45">Every 45 min</option><option value="60" selected>Every hour</option><option value="90">Every 90 min</option><option value="120">Every 2 hours</option><option value="180">Every 3 hours</option></select></div>
+        <div><label class="l" for="rpStart">Between</label><div class="row" style="gap:6px;flex-wrap:nowrap"><select id="rpStart"></select><select id="rpEnd"></select></div></div></div>
+        <div class="row" style="margin-top:10px"><button class="pri grow" id="rpOn">Turn on phone reminders</button><button id="rpTest" class="hide">Send a test</button></div>
+        <p class="note" id="rpNote"></p>
       <div id="ldN2" class="hide">
         <label class="l" for="ldInt">Tonight's intention</label>
         <input type="text" id="ldInt" maxlength="140" placeholder="Next time I'm dreaming, I'll remember I'm dreaming.">
@@ -1255,7 +1260,7 @@ $('#shareClose').addEventListener('click',()=>$('#shareM').hidden=true);
 $('#shareGo').addEventListener('click',async()=>{try{const f=new File([shareBlob],'my-progress.png',{type:'image/png'});if(navigator.canShare({files:[f]}))await navigator.share({files:[f],text:'My progress on AuraTuned'});else throw 0}catch(e){$('#shareNote').textContent='Sharing isn\'t available here. Long-press the image to save it instead.'}});
 
 /* ================= BACKUP ================= */
-const BK=['streak','fast','dreams','rc','ldInt','rcEvery','wbSnd','brOpt','voice','mDis','mixes','hp','favs','rep','wlog','steps','food','water','tgt','goals','perfect','focus','profile','med','checkin','stackLog','journal','myR','gym','ghist'];
+const BK=['streak','rcPush','fast','dreams','rc','ldInt','rcEvery','wbSnd','brOpt','voice','mDis','mixes','hp','favs','rep','wlog','steps','food','water','tgt','goals','perfect','focus','profile','med','checkin','stackLog','journal','myR','gym','ghist'];
 $('#bkCopy').addEventListener('click',async()=>{const d={};BK.forEach(k=>{const v=load(k,undefined);if(v!==undefined)d[k]=v});const txt=JSON.stringify({wellbeing:1,d});$('#bkText').value=txt;
   try{await navigator.clipboard.writeText(txt);$('#bkNote').textContent='Backup copied. Paste it into your notes.'}catch(e){$('#bkNote').textContent='Select the text below and copy it.'}});
 /* Merge a backup into what is already here: lists are combined without duplicates, day-by-day logs are combined, counters keep the higher value. */
@@ -1333,6 +1338,30 @@ $('#wbGo').addEventListener('click',()=>{if(wb){stopAll();return wbStop('Stopped
   $('#wbGo').textContent='Stop';$('#wbNote').textContent='Wake-up set for '+new Date(wb.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'. Sleep well.';
   wb.t=setTimeout(()=>{if(!wb)return;$('#wbNote').textContent='Stay up for a few minutes, think about your dreams, then lie back down.';
     wb.t=setTimeout(()=>{if(!wb)return;speak('Welcome back. Get comfortable. Let\'s set your intention.',{rm:0.9});mildRun(()=>wbStop('Sweet dreams.'))},5*60000)},hrs*36e5+30000)});
+
+/* ---- Reality-check push notifications (auratuned.com / installed app) ---- */
+const RP_URL='https://ifouqcxjqzlgqccoxzog.supabase.co/functions/v1/push-sub',RP_KEY='sb_publishable_Sx5bmRoc1r-AwHYP3J8W5w_i5LA3E5g',RP_PUB='BDz6FhotO4vkpvTrnOgTRUHAr1qElIlnKkj_S06DjjpKFJSaBMwd5AQWo_uykO22xh2mdKuhhaffV9j4IRfunp4';
+let rp=load('rcPush',{on:false,every:60,start:9,end:21});
+const hrLbl=h=>h===0||h===24?'12 AM':h===12?'12 PM':h<12?h+' AM':(h-12)+' PM';
+function rpSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&location.protocol==='https:'&&/(^|\.)auratuned\.com$/.test(location.hostname)}
+function rpDraw(){$('#rpStart').innerHTML=Array.from({length:24},(_,h)=>`<option value="${h}">${hrLbl(h)}</option>`).join('');$('#rpEnd').innerHTML=Array.from({length:24},(_,i)=>i+1).map(h=>`<option value="${h}">to ${hrLbl(h)}</option>`).join('');
+  $('#rpEvery').value=String(rp.every);$('#rpStart').value=String(rp.start);$('#rpEnd').value=String(rp.end);
+  $('#rpOn').textContent=rp.on?'Turn off phone reminders':'Turn on phone reminders';$('#rpTest').classList.toggle('hide',!rp.on);
+  if(!rpSupported()){$('#rpOn').disabled=true;const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);$('#rpNote').textContent=!/auratuned\.com$/.test(location.hostname)?'Open auratuned.com (or the installed AuraTuned app) to turn on phone reminders.':ios?'On iPhone: tap Share, then Add to Home Screen, and open AuraTuned from there to turn this on.':'Your browser doesn\'t support notifications. Try Chrome.';return}
+  if(Notification.permission==='denied'){$('#rpNote').textContent='Notifications are blocked for AuraTuned. Allow them in your phone or browser settings, then try again.'}
+  else $('#rpNote').textContent=rp.on?'On: '+$('#rpEvery').selectedOptions[0].text.toLowerCase()+', '+hrLbl(rp.start)+' to '+hrLbl(rp.end)+'.':''}
+function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function rpPost(action,sub){const r=await fetch(RP_URL,{method:'POST',headers:{'Content-Type':'application/json',apikey:RP_KEY},body:JSON.stringify({action,sub,every:rp.every,start:rp.start,end:rp.end,tz:Intl.DateTimeFormat().resolvedOptions().timeZone})});return r.json().catch(()=>({}))}
+async function rpSub(){const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(RP_PUB)});return sub}
+$('#rpOn').addEventListener('click',async()=>{if(!rpSupported())return;const b=$('#rpOn');b.disabled=true;try{
+  if(rp.on){const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await rpPost('off',sub.toJSON());await sub.unsubscribe()}rp.on=false;save('rcPush',rp);rpDraw();$('#rpNote').textContent='Phone reminders are off.';return}
+  const perm=await Notification.requestPermission();if(perm!=='granted'){$('#rpNote').textContent='You\'ll need to allow notifications for this to work.';return}
+  const sub=await rpSub(),res=await rpPost('save',sub.toJSON());if(!res.ok)throw new Error(res.error||'save');rp.on=true;save('rcPush',rp);rpDraw();$('#rpNote').textContent+=' You\'ll get your first one soon.'}
+  catch(e){$('#rpNote').textContent='Couldn\'t turn on reminders. Check your connection and try again.'}finally{b.disabled=false}});
+['rpEvery','rpStart','rpEnd'].forEach(id=>$('#'+id).addEventListener('change',async()=>{rp.every=+$('#rpEvery').value;rp.start=+$('#rpStart').value;rp.end=+$('#rpEnd').value;save('rcPush',rp);rpDraw();if(rp.on&&rpSupported()){try{const sub=await rpSub();await rpPost('save',sub.toJSON())}catch(e){}}}));
+$('#rpTest').addEventListener('click',async()=>{try{const sub=await rpSub(),res=await rpPost('test',sub.toJSON());$('#rpNote').textContent=res.test==='sent'?'Test sent. It should pop up in a few seconds.':'The test didn\'t go through. Turn reminders off and on again.'}catch(e){$('#rpNote').textContent='The test didn\'t go through.'}});
+function rcFromLink(){if(location.hash==='#rc'){const t=document.querySelector('[data-v=mind]');if(t)t.click();ldTab('r');setTimeout(()=>{try{$('#lucidCard').scrollIntoView({behavior:'smooth'})}catch(e){}},200)}}
+addEventListener('hashchange',rcFromLink);setTimeout(()=>{rpDraw();rcFromLink()},0);
 setTimeout(()=>{$('#ldInt').value=ldInt;$('#rcEvery').value=String(load('rcEvery',0));rcArm();drawDreams();drawRc();drawWbSounds()},0);
 
 /* ================= MANTRA BUILDER ================= */
