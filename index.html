@@ -349,7 +349,7 @@ section[hidden],.hide{display:none!important}
     <div class="card">
       <h2>Today's mantra</h2>
       <p class="big" id="today"></p>
-      <div class="row"><button id="nextM">Another one</button><button id="saveM">Save</button><button id="readM" class="hide">Read aloud</button></div>
+      <div class="row"><button id="nextM">Another one</button><button id="saveM">Save</button><button id="disM" title="Hide this mantra">Not for me</button><button id="readM" class="hide">Read aloud</button></div>
     </div>
     <div class="card">
       <h2>Journal</h2>
@@ -365,6 +365,7 @@ section[hidden],.hide{display:none!important}
       <h2>Mantra library</h2>
       <div class="chips" id="mcats" style="margin-bottom:8px"></div>
       <ul class="list" id="mlist"></ul>
+      <details id="disWrap" class="hide"><summary><b>Hidden mantras (<span id="disN">0</span>)</b></summary><ul class="list" id="disList"></ul></details>
     </div>
     <div class="card">
       <h2>Make your own</h2>
@@ -774,14 +775,21 @@ const lib={
  Health:['My body is strong and my mind is steady.','I fuel my body with what it needs.','Every workout makes me stronger.','I treat my body with respect.','I sleep deeply and wake up ready.','I am grateful for my healthy body.'],
  Gratitude:['I am grateful for this moment.','I have more than I need.','I notice the good around me.','Thank you for today.','I am thankful for the people in my life.','Gratitude turns what I have into enough.']};
 const allM=Object.values(lib).flat();
-let mcat='Calm',favs=load('favs',[]),mi=Math.floor(Date.now()/864e5)%allM.length,tts=null;
-function showM(){$('#today').textContent=allM[mi]}
+let mcat='Calm',favs=load('favs',[]),mDis=load('mDis',[]),mi=Math.floor(Date.now()/864e5)%allM.length,tts=null;
+const okM=m=>!mDis.includes(m);
+function fixMi(){if(!allM.some(okM))return;let n=0;while(!okM(allM[mi])&&n++<allM.length)mi=(mi+1)%allM.length}
+function showM(){fixMi();$('#today').textContent=allM.some(okM)?allM[mi]:'You hid every built-in mantra. Bring some back under Hidden mantras, or make your own below.'}
+function drawDis(){$('#disWrap').classList.toggle('hide',!mDis.length);$('#disN').textContent=mDis.length;$('#disList').innerHTML=mDis.map((m,i)=>`<li><span class="t">${esc(m)}</span><button class="x" data-i="${i}">Show again</button></li>`).join('')}
+function disM(m){if(!m||mDis.includes(m))return;mDis.push(m);save('mDis',mDis);showM();drawMlist();drawDis()}
 function drawMcats(){$('#mcats').innerHTML=Object.keys(lib).map(c=>`<button class="chip" aria-pressed="${c===mcat}" data-c="${c}">${c}</button>`).join('')}
-function drawMlist(){$('#mlist').innerHTML=lib[mcat].map((m,i)=>`<li><span class="t">${esc(m)}</span><button class="x" data-i="${i}">${favs.includes(m)?'Saved':'Save'}</button></li>`).join('')}
+function drawMlist(){const l=lib[mcat].map((m,i)=>[m,i]).filter(([m])=>okM(m));$('#mlist').innerHTML=l.length?l.map(([m,i])=>`<li><span class="t">${esc(m)}</span><button class="x" data-i="${i}">${favs.includes(m)?'Saved':'Save'}</button><button class="x" data-d="${i}" aria-label="Not for me" title="Not for me">Hide</button></li>`).join(''):'<li><span class="t note">You hid everything in this category.</span></li>'}
 function drawFavs(){$('#favs').innerHTML=favs.length?favs.map((f,i)=>`<li><span class="t">${esc(f)}</span><button class="x" data-i="${i}">Remove</button></li>`).join(''):'<li><span class="t note">Nothing saved yet.</span></li>'}
 function addFav(m){if(m&&!favs.includes(m)){favs.unshift(m);save('favs',favs);drawFavs();drawMlist();if(window.drawMl)drawMl()}}
 $('#mcats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mcat=b.dataset.c;drawMcats();drawMlist()});
-$('#mlist').addEventListener('click',e=>{const b=e.target.closest('button');if(b)addFav(lib[mcat][+b.dataset.i])});
+$('#mlist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d!=null)disM(lib[mcat][+b.dataset.d]);else addFav(lib[mcat][+b.dataset.i])});
+$('#disM').addEventListener('click',()=>{if(!allM.some(okM))return;const m=allM[mi];mi=(mi+1)%allM.length;disM(m)});
+$('#disList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mDis.splice(+b.dataset.i,1);save('mDis',mDis);showM();drawMlist();drawDis()});
+setTimeout(drawDis,0);
 $('#nextM').addEventListener('click',()=>{mi=(mi+1)%allM.length;showM();bumpStreak()});
 $('#saveM').addEventListener('click',()=>addFav(allM[mi]));
 $('#readM').addEventListener('click',()=>{if(tts)tts.speak(allM[mi]).catch(()=>{})});
@@ -1118,7 +1126,7 @@ $('#shareClose').addEventListener('click',()=>$('#shareM').hidden=true);
 $('#shareGo').addEventListener('click',async()=>{try{const f=new File([shareBlob],'my-progress.png',{type:'image/png'});if(navigator.canShare({files:[f]}))await navigator.share({files:[f],text:'My progress on AuraTuned'});else throw 0}catch(e){$('#shareNote').textContent='Sharing isn\'t available here. Long-press the image to save it instead.'}});
 
 /* ================= BACKUP ================= */
-const BK=['streak','mixes','hp','favs','rep','wlog','steps','food','water','tgt','goals','perfect','focus','profile','med','checkin','stackLog','journal','myR','gym','ghist'];
+const BK=['streak','mDis','mixes','hp','favs','rep','wlog','steps','food','water','tgt','goals','perfect','focus','profile','med','checkin','stackLog','journal','myR','gym','ghist'];
 $('#bkCopy').addEventListener('click',async()=>{const d={};BK.forEach(k=>{const v=load(k,undefined);if(v!==undefined)d[k]=v});const txt=JSON.stringify({wellbeing:1,d});$('#bkText').value=txt;
   try{await navigator.clipboard.writeText(txt);$('#bkNote').textContent='Backup copied. Paste it into your notes.'}catch(e){$('#bkNote').textContent='Select the text below and copy it.'}});
 $('#bkLoad').addEventListener('click',()=>{try{const j=JSON.parse($('#bkText').value);if(!j||j.wellbeing!==1||typeof j.d!=='object')throw 0;Object.keys(j.d).forEach(k=>{if(BK.includes(k))save(k,j.d[k])});$('#bkNote').textContent='Restored. Reloading...';setTimeout(()=>location.reload(),800)}catch(e){$('#bkNote').textContent='That doesn\'t look like a AuraTuned backup.'}});
@@ -1134,7 +1142,7 @@ $('#jSave').addEventListener('click',()=>{const g=[...document.querySelectorAll(
 
 /* ================= MANTRA BUILDER ================= */
 let mb=null;
-function newMB(){const pool=allM.filter(m=>{const n=m.split(' ').length;return n>=4&&n<=9});const m=pool[Math.floor(Math.random()*pool.length)];const words=m.split(' ');
+function newMB(){let pool=allM.filter(m=>{const n=m.split(' ').length;return n>=4&&n<=9});if(pool.some(okM))pool=pool.filter(okM);const m=pool[Math.floor(Math.random()*pool.length)];const words=m.split(' ');
   mb={words,shuf:words.map((w,i)=>({w,i})).sort(()=>Math.random()-.5),picked:[]};$('#mbMsg').textContent='';drawMB()}
 function drawMB(){$('#mbBuilt').textContent=mb.picked.map(i=>mb.shuf[i].w).join(' ');
   $('#mbBank').innerHTML=mb.shuf.map((x,i)=>mb.picked.includes(i)?'':`<button class="chip" data-i="${i}">${esc(x.w)}</button>`).join('')}
