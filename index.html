@@ -248,6 +248,10 @@ section[hidden],.hide{display:none!important}
           <select id="bg"><option value="">None</option><option value="rain">Rain</option><option value="ocean">Ocean waves</option><option value="brown">Brown noise</option><option value="pink">Pink noise</option><option value="white">White noise</option><option value="fan">Fan hum</option></select></div>
       </div>
       <label class="l" for="bgvol">Background volume</label><input type="range" id="bgvol" min="0" max="100" value="30">
+      <label class="l" for="mixSel">Mix in a second frequency</label>
+      <select id="mixSel"></select>
+      <div id="mixWrap" class="hide"><label class="l" for="mixVol">Second frequency volume</label><input type="range" id="mixVol" min="0" max="100" value="35">
+      <button id="mixSave" style="margin-top:8px">Save this combo to My mixes</button></div>
     </div>
     <div class="card" id="mlCard">
       <h2>Mantra layer</h2>
@@ -665,32 +669,52 @@ function osc(f,wave,out,pan,arr){const o=ctx.createOscillator();o.type=wave||'si
   if(pan!=null&&ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=pan;o.connect(p);n=p}
   n.connect(out);o.start();arr.push(o);return o}
 function stopArr(arr,t){arr.forEach(s=>{try{s.stop(t)}catch(e){}});arr.length=0}
+function genNodes(p,dest,arr){let mode=p.m;if(mode==='binaural'&&!headphones)mode='iso';
+  if(mode==='binaural'){osc(p.f,p.w,dest,-1,arr);osc(p.f+p.b,p.w,dest,1,arr)}
+  else if(mode==='iso'){const amp=ctx.createGain();amp.gain.value=0.5;amp.connect(dest);osc(p.f,p.w,amp,null,arr);const l=ctx.createOscillator();l.frequency.value=p.b;const lg=ctx.createGain();lg.gain.value=0.5;l.connect(lg).connect(amp.gain);l.start();arr.push(l)}
+  else if(mode==='pure'){osc(p.f,p.w,dest,null,arr)}
+  else if(mode==='seq'){const o=ctx.createOscillator();o.frequency.value=p.fs[0];const t0=ctx.currentTime;for(let i=1;i<600;i++){o.frequency.setTargetAtTime(p.fs[i%p.fs.length],t0+i*p.step,0.4)}o.connect(dest);o.start();arr.push(o)}
+  else if(mode==='chord'){const g2=ctx.createGain();g2.gain.value=1/Math.sqrt(p.fs.length);g2.connect(dest);p.fs.forEach(f=>osc(f,p.w,g2,null,arr))}
+  else noiseNode(p.nz,dest,arr);
+  return mode}
+/* second frequency layer */
+let mixGain=null,mixSrcs=[];
+const mixFind=k=>allPresets().find(x=>x.c+'|'+x.n===k);
+const mixG=()=>{const q=mixFind($('#mixSel').value);return $('#mixVol').value/(q&&q.m==='noise'?160:260)};
+function drawMix(){const keep=$('#mixSel').value||load('mixSel','');const groups={};allPresets().forEach(x=>{(groups[x.c]=groups[x.c]||[]).push(x)});
+  $('#mixSel').innerHTML='<option value="">None</option>'+Object.keys(groups).map(c=>`<optgroup label="${esc(c)}">`+groups[c].map(x=>`<option value="${esc(x.c+'|'+x.n)}">${esc(x.n)}</option>`).join('')+'</optgroup>').join('');
+  $('#mixSel').value=mixFind(keep)?keep:'';mixUi()}
+function mixUi(){$('#mixWrap').classList.toggle('hide',!$('#mixSel').value)}
+function startLayer(){if(!ctx)return;const t=ctx.currentTime;stopArr(mixSrcs,t);if(!cur)return;const q=mixFind($('#mixSel').value);if(!q||(q.n===cur.n&&q.c===cur.c))return;
+  if(!mixGain){mixGain=ctx.createGain();mixGain.connect(out)}mixGain.gain.cancelScheduledValues(t);mixGain.gain.setValueAtTime(0,t);genNodes(q,mixGain,mixSrcs);mixGain.gain.linearRampToValueAtTime(mixG(),t+1.5);
+  if(endAt){const s=Math.max(1,(endAt-Date.now())/1000);mixGain.gain.setValueAtTime(mixG(),t+Math.max(1.6,s-3));mixGain.gain.linearRampToValueAtTime(0,t+Math.max(2,s))}}
+$('#mixSel').addEventListener('change',()=>{save('mixSel',$('#mixSel').value);mixUi();startLayer();if(cur){const q=mixFind($('#mixSel').value);$('#soundName').textContent=cur.n+(q?' + '+q.n:'')}});
+$('#mixVol').addEventListener('input',()=>{if(mixGain&&ctx)mixGain.gain.setTargetAtTime(mixG(),ctx.currentTime,.2)});
+$('#mixSave').addEventListener('click',()=>{const q=mixFind($('#mixSel').value);const base=cur||(sel!=null?allPresets()[sel]:null);if(!q||!base){$('#mixSave').textContent='Play a sound first';setTimeout(()=>$('#mixSave').textContent='Save this combo to My mixes',1500);return}
+  const m={...base,n:(base.layer?base.n:base.n+' + '+q.n).slice(0,60),d:base.d+' mixed with '+q.n,layer:$('#mixSel').value,lv:+$('#mixVol').value};delete m.c;mixes.push(m);save('mixes',mixes);drawMix();
+  if(typeof drawPresets==='function')drawPresets();$('#mixSave').textContent='Saved';setTimeout(()=>$('#mixSave').textContent='Save this combo to My mixes',1500)});
+setTimeout(drawMix,0);
 function playCfg(p){
   try{ac()}catch(e){$('#soundName').textContent='Audio is not available on this device';return}
   const t=ctx.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(0,t);stopArr(srcs,t);
-  cur=p;let mode=p.m;if(mode==='binaural'&&!headphones)mode='iso';
-  if(mode==='binaural'){osc(p.f,p.w,master,-1,srcs);osc(p.f+p.b,p.w,master,1,srcs)}
-  else if(mode==='iso'){const amp=ctx.createGain();amp.gain.value=0.5;amp.connect(master);osc(p.f,p.w,amp,null,srcs);const l=ctx.createOscillator();l.frequency.value=p.b;const lg=ctx.createGain();lg.gain.value=0.5;l.connect(lg).connect(amp.gain);l.start();srcs.push(l)}
-  else if(mode==='pure'){osc(p.f,p.w,master,null,srcs)}
-  else if(mode==='seq'){const o=ctx.createOscillator();o.frequency.value=p.fs[0];const t0=ctx.currentTime;for(let i=1;i<600;i++){o.frequency.setTargetAtTime(p.fs[i%p.fs.length],t0+i*p.step,0.4)}o.connect(master);o.start();srcs.push(o)}
-  else if(mode==='chord'){const g2=ctx.createGain();g2.gain.value=1/Math.sqrt(p.fs.length);g2.connect(master);p.fs.forEach(f=>osc(f,p.w,g2,null,srcs))}
-  else noiseNode(p.nz,master,srcs);
+  cur=p;if(p.layer){const o=[...$('#mixSel').options].find(x=>x.value===p.layer);if(o){$('#mixSel').value=p.layer;if(p.lv!=null)$('#mixVol').value=p.lv;mixUi()}}
+  const mode=genNodes(p,master,srcs);
   master.gain.linearRampToValueAtTime(vol(),t+1.5);
-  setBg();startMantra();
+  setBg();startLayer();startMantra();
   orb.classList.add('on');orb.style.setProperty('--p',(p.b?Math.max(1.2,8/p.b):6)+'s');
-  $('#soundName').textContent=p.n+' · '+(mode==='iso'&&p.m==='binaural'?'pulsed for speakers':p.d);
+  {const q=mixFind($('#mixSel').value);$('#soundName').textContent=p.n+(q&&!(p.layer)&&q.n!==p.n?' + '+q.n:'')+' · '+(mode==='iso'&&p.m==='binaural'?'pulsed for speakers':p.d)}
   $('#play').textContent='Stop';
   const m=+$('#timer').value;endAt=m?Date.now()+m*60000:0;clearInterval(tick);tick=setInterval(timer,1000);timer();schedEnd();mediaSession(p)}
 function schedEnd(){if(!ctx||!cur||!endAt)return;const s=Math.max(1,(endAt-Date.now())/1000),t=ctx.currentTime;master.gain.cancelScheduledValues(t+1.6);master.gain.setValueAtTime(vol(),t+Math.max(1.6,s-3));master.gain.linearRampToValueAtTime(0,t+Math.max(2,s))}
 const vol=()=>$('#vol').value/(cur&&cur.m==='noise'?160:260);
 function setBg(){if(!ctx)return;const t=ctx.currentTime;stopArr(bgSrcs,t);const k=$('#bg').value;if(k&&cur)noiseNode(k,bgGain,bgSrcs)}
-function stopAll(){if(!ctx||!cur)return;const t=ctx.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(0,t+1);stopArr(srcs,t+1.1);stopArr(bgSrcs,t+0.2);stopMantra();cur=null;orb.classList.remove('on');$('#play').textContent='Play';clearInterval(tick);$('#left').textContent='';mediaSession(null)}
+function stopAll(){if(!ctx||!cur)return;const t=ctx.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(0,t+1);stopArr(srcs,t+1.1);stopArr(bgSrcs,t+0.2);if(mixGain){mixGain.gain.cancelScheduledValues(t);mixGain.gain.setValueAtTime(mixGain.gain.value,t);mixGain.gain.linearRampToValueAtTime(0,t+1)}stopArr(mixSrcs,t+1.1);stopMantra();cur=null;orb.classList.remove('on');$('#play').textContent='Play';clearInterval(tick);$('#left').textContent='';mediaSession(null)}
 function timer(){if(!endAt){$('#left').textContent='Playing';return}const s=Math.max(0,Math.round((endAt-Date.now())/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);$('#left').textContent=(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')+' left';if(!s)stopAll()}
 $('#play').addEventListener('click',()=>{if(cur)stopAll();else playCfg(sel!=null?allPresets()[sel]:presets[0])});
 $('#vol').addEventListener('input',()=>{if(cur)master.gain.setTargetAtTime(vol(),ctx.currentTime,.2)});
 $('#bgvol').addEventListener('input',e=>{if(bgGain)bgGain.gain.setTargetAtTime(e.target.value/300,ctx.currentTime,.2)});
 $('#bg').addEventListener('change',setBg);
-$('#timer').addEventListener('change',()=>{if(cur){const m=+$('#timer').value;endAt=m?Date.now()+m*60000:0;const t=ctx.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(vol(),t);timer();schedEnd()}});
+$('#timer').addEventListener('change',()=>{if(cur){setTimeout(startLayer,0);const m=+$('#timer').value;endAt=m?Date.now()+m*60000:0;const t=ctx.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(vol(),t);timer();schedEnd()}});
 
 /* mantra layer */
 let mlOn=load('mlOn',false),mlGain=null,mlTimer=null,mlSrc=[],mlRecr=null,mlBufs={};
