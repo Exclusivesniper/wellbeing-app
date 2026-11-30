@@ -249,6 +249,22 @@ section[hidden],.hide{display:none!important}
       </div>
       <label class="l" for="bgvol">Background volume</label><input type="range" id="bgvol" min="0" max="100" value="30">
     </div>
+    <div class="card" id="mlCard">
+      <h2>Mantra layer</h2>
+      <p class="note" style="margin-top:0">Loop your saved mantras under any sound, as quiet as you like.</p>
+      <div class="toggle" role="group" aria-label="Mantra layer"><button id="mlOff" aria-pressed="true">Off</button><button id="mlOn" aria-pressed="false">On</button></div>
+      <label class="l" for="mlPick">Mantra</label>
+      <select id="mlPick"></select>
+      <label class="l" for="mlVoice">Voice</label>
+      <select id="mlVoice"><option value="rec">My own voice (recorded)</option><option value="tts">App voice</option></select>
+      <div id="mlRecWrap" class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button id="mlRec">Record</button><button id="mlHear">Hear it</button><span id="mlRecNote" class="note" style="margin:0"></span></div>
+      <p id="mlTtsNote" class="note hide">The app voice only plays while the app is open. Record your own voice to keep it going with the screen off.</p>
+      <label class="l" for="mlLvl">Level: <span id="mlLvlV"></span></label>
+      <input type="range" id="mlLvl" min="0" max="100" value="8">
+      <label class="l" for="mlGap">Repeat every</label>
+      <select id="mlGap"><option value="4">4 seconds</option><option value="8" selected>8 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option></select>
+      <p class="note">At the lowest levels your mantra sits just under the sound, so you may barely hear it, if at all. Some people use this for affirmations while they sleep or focus.</p>
+    </div>
     <div class="card">
       <h2>Better with the right headphones</h2>
       <div class="prod"><img src="https://cdn.shopify.com/s/files/1/0818/9365/4713/files/e3108d47a150e92cf3995c69c41c1e2a.jpg" alt="" loading="lazy" onerror="this.remove()"><div class="t"><b>High Frequency EMF Blocking Headphones (3.5mm)</b><small>Air tube design keeps electronics away from your ears. Clear stereo for binaural beats. $49.99</small></div><a class="btn" id="emfBuy" href="https://zaremora.com/products/high-frequency-emf-blocking-headphones-air-tube-wired-earbuds-with-microphone-3-5mm" target="_blank" rel="noopener">Shop</a></div>
@@ -660,7 +676,7 @@ function playCfg(p){
   else if(mode==='chord'){const g2=ctx.createGain();g2.gain.value=1/Math.sqrt(p.fs.length);g2.connect(master);p.fs.forEach(f=>osc(f,p.w,g2,null,srcs))}
   else noiseNode(p.nz,master,srcs);
   master.gain.linearRampToValueAtTime(vol(),t+1.5);
-  setBg();
+  setBg();startMantra();
   orb.classList.add('on');orb.style.setProperty('--p',(p.b?Math.max(1.2,8/p.b):6)+'s');
   $('#soundName').textContent=p.n+' · '+(mode==='iso'&&p.m==='binaural'?'pulsed for speakers':p.d);
   $('#play').textContent='Stop';
@@ -668,13 +684,50 @@ function playCfg(p){
 function schedEnd(){if(!ctx||!cur||!endAt)return;const s=Math.max(1,(endAt-Date.now())/1000),t=ctx.currentTime;master.gain.cancelScheduledValues(t+1.6);master.gain.setValueAtTime(vol(),t+Math.max(1.6,s-3));master.gain.linearRampToValueAtTime(0,t+Math.max(2,s))}
 const vol=()=>$('#vol').value/(cur&&cur.m==='noise'?160:260);
 function setBg(){if(!ctx)return;const t=ctx.currentTime;stopArr(bgSrcs,t);const k=$('#bg').value;if(k&&cur)noiseNode(k,bgGain,bgSrcs)}
-function stopAll(){if(!ctx||!cur)return;const t=ctx.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(0,t+1);stopArr(srcs,t+1.1);stopArr(bgSrcs,t+0.2);cur=null;orb.classList.remove('on');$('#play').textContent='Play';clearInterval(tick);$('#left').textContent='';mediaSession(null)}
+function stopAll(){if(!ctx||!cur)return;const t=ctx.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(0,t+1);stopArr(srcs,t+1.1);stopArr(bgSrcs,t+0.2);stopMantra();cur=null;orb.classList.remove('on');$('#play').textContent='Play';clearInterval(tick);$('#left').textContent='';mediaSession(null)}
 function timer(){if(!endAt){$('#left').textContent='Playing';return}const s=Math.max(0,Math.round((endAt-Date.now())/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);$('#left').textContent=(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s%60).padStart(2,'0')+' left';if(!s)stopAll()}
 $('#play').addEventListener('click',()=>{if(cur)stopAll();else playCfg(sel!=null?allPresets()[sel]:presets[0])});
 $('#vol').addEventListener('input',()=>{if(cur)master.gain.setTargetAtTime(vol(),ctx.currentTime,.2)});
 $('#bgvol').addEventListener('input',e=>{if(bgGain)bgGain.gain.setTargetAtTime(e.target.value/300,ctx.currentTime,.2)});
 $('#bg').addEventListener('change',setBg);
 $('#timer').addEventListener('change',()=>{if(cur){const m=+$('#timer').value;endAt=m?Date.now()+m*60000:0;const t=ctx.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(vol(),t);timer();schedEnd()}});
+
+/* mantra layer */
+let mlOn=load('mlOn',false),mlGain=null,mlTimer=null,mlSrc=[],mlRecr=null,mlBufs={};
+const mlLvlName=v=>v<=10?'whisper (barely audible)':v<=30?'soft':v<=60?'clear':'loud';
+const mlG=()=>{const v=+$('#mlLvl').value;return v<=0?0:Math.pow(v/100,2.2)*0.35};
+function mlList(){return favs.slice()}
+function drawMl(){const l=mlList(),cur=load('mlPick','__all');$('#mlPick').innerHTML=(l.length?'<option value="__all">Rotate all my saved mantras</option>':'<option value="">Save a mantra in Mind first</option>')+l.map(m=>`<option value="${esc(m)}">${esc(m.length>60?m.slice(0,57)+'...':m)}</option>`).join('');$('#mlPick').value=l.includes(cur)||cur==='__all'?cur:(l.length?'__all':'');mlUi()}
+function mlUi(){$('#mlOn').setAttribute('aria-pressed',mlOn);$('#mlOff').setAttribute('aria-pressed',!mlOn);const tts=$('#mlVoice').value==='tts';$('#mlRecWrap').classList.toggle('hide',tts);$('#mlTtsNote').classList.toggle('hide',!tts);$('#mlLvlV').textContent=mlLvlName(+$('#mlLvl').value);const m=$('#mlPick').value;$('#mlRec').disabled=!m||m==='__all';$('#mlRecNote').textContent=!m?'':m==='__all'?'Pick one mantra to record it':(mlHas(m)?'Recorded. Record again to replace.':'Not recorded yet')}
+let mlIdx=null;function mlDb(){return mlIdx||(mlIdx=new Promise((res,rej)=>{const q=indexedDB.open('auratuned-mantra',1);q.onupgradeneeded=()=>q.result.createObjectStore('rec');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}))}
+let mlKeys=new Set(load('mlKeys',[]));const mlHas=m=>mlKeys.has(m);
+async function mlPut(m,blob){const d=await mlDb();await new Promise((res,rej)=>{const t=d.transaction('rec','readwrite');t.objectStore('rec').put(blob,m);t.oncomplete=res;t.onerror=()=>rej(t.error)});mlKeys.add(m);save('mlKeys',[...mlKeys]);delete mlBufs[m]}
+async function mlGet(m){const d=await mlDb();return new Promise(res=>{const q=d.transaction('rec').objectStore('rec').get(m);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}
+async function mlBuf(m){if(mlBufs[m])return mlBufs[m];const b=await mlGet(m);if(!b)return null;try{ac();return mlBufs[m]=await ctx.decodeAudioData(await b.arrayBuffer())}catch(e){return null}}
+function mlNext(){const l=mlList();if(!l.length)return null;const v=$('#mlPick').value;if(v&&v!=='__all')return v;const recd=$('#mlVoice').value==='rec'?l.filter(mlHas):l;if(!recd.length)return null;mlNext.i=((mlNext.i||0)+1)%recd.length;return recd[mlNext.i]}
+async function mlSay(){if(!mlOn||!cur)return;const m=mlNext();if(!m)return;const g=mlG();if(!g)return;
+  if($('#mlVoice').value==='tts'){try{const u=new SpeechSynthesisUtterance(m);u.rate=0.9;u.volume=Math.min(1,g*3);speechSynthesis.speak(u)}catch(e){}return}
+  const b=await mlBuf(m);if(!b||!ctx||!cur)return;const s=ctx.createBufferSource();s.buffer=b;
+  const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=3200;s.connect(f).connect(mlGain);s.start();mlSrc.push(s);s.onended=()=>{mlSrc=mlSrc.filter(x=>x!==s)}}
+function startMantra(){stopMantra();if(!mlOn||!cur||!ctx)return;if(!mlGain){mlGain=ctx.createGain();mlGain.connect(out)}mlGain.gain.setValueAtTime(mlG(),ctx.currentTime);
+  mlSay();mlTimer=setInterval(mlSay,(+$('#mlGap').value)*1000)}
+function stopMantra(){clearInterval(mlTimer);mlTimer=null;if(ctx)stopArr(mlSrc,ctx.currentTime);try{speechSynthesis.cancel()}catch(e){}}
+$('#mlOn').addEventListener('click',()=>{mlOn=true;save('mlOn',true);mlUi();if(cur)startMantra()});
+$('#mlOff').addEventListener('click',()=>{mlOn=false;save('mlOn',false);mlUi();stopMantra()});
+$('#mlPick').addEventListener('change',()=>{save('mlPick',$('#mlPick').value);mlUi();if(cur&&mlOn)startMantra()});
+$('#mlVoice').addEventListener('change',()=>{mlUi();if(cur&&mlOn)startMantra()});
+$('#mlGap').addEventListener('change',()=>{if(cur&&mlOn)startMantra()});
+$('#mlLvl').addEventListener('input',()=>{mlUi();if(mlGain&&ctx)mlGain.gain.setTargetAtTime(mlG(),ctx.currentTime,.1)});
+$('#mlRec').addEventListener('click',async()=>{const m=$('#mlPick').value;if(!m||m==='__all')return;
+  if(mlRecr&&mlRecr.state==='recording'){mlRecr.stop();return}
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});const ch=[];mlRecr=new MediaRecorder(st);
+    mlRecr.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+    mlRecr.onstop=async()=>{st.getTracks().forEach(t=>t.stop());$('#mlRec').textContent='Record';if(ch.length){await mlPut(m,new Blob(ch,{type:mlRecr.mimeType||'audio/webm'}));$('#mlRecNote').textContent='Recorded'}mlUi();if(cur&&mlOn)startMantra()};
+    mlRecr.start();$('#mlRec').textContent='Stop recording';$('#mlRecNote').textContent='Say your mantra once, then tap Stop';setTimeout(()=>{if(mlRecr&&mlRecr.state==='recording')mlRecr.stop()},20000)}
+  catch(e){$('#mlRecNote').textContent='Microphone not available. Allow mic access or use the app voice.'}});
+$('#mlHear').addEventListener('click',async()=>{const m=$('#mlPick').value;if($('#mlVoice').value==='tts'||!m||m==='__all'||!mlHas(m)){try{speechSynthesis.speak(new SpeechSynthesisUtterance(m&&m!=='__all'?m:(mlList()[0]||'Save a mantra first')))}catch(e){}return}
+  const b=await mlBuf(m);if(!b)return;const s=ctx.createBufferSource();s.buffer=b;s.connect(out);s.start()});
+setTimeout(drawMl,0);
 
 /* custom builder */
 const band=b=>b<4?'delta, deep sleep':b<8?'theta, relaxation':b<13?'alpha, calm focus':b<30?'beta, alert':'gamma, peak focus';
@@ -702,7 +755,7 @@ function showM(){$('#today').textContent=allM[mi]}
 function drawMcats(){$('#mcats').innerHTML=Object.keys(lib).map(c=>`<button class="chip" aria-pressed="${c===mcat}" data-c="${c}">${c}</button>`).join('')}
 function drawMlist(){$('#mlist').innerHTML=lib[mcat].map((m,i)=>`<li><span class="t">${esc(m)}</span><button class="x" data-i="${i}">${favs.includes(m)?'Saved':'Save'}</button></li>`).join('')}
 function drawFavs(){$('#favs').innerHTML=favs.length?favs.map((f,i)=>`<li><span class="t">${esc(f)}</span><button class="x" data-i="${i}">Remove</button></li>`).join(''):'<li><span class="t note">Nothing saved yet.</span></li>'}
-function addFav(m){if(m&&!favs.includes(m)){favs.unshift(m);save('favs',favs);drawFavs();drawMlist()}}
+function addFav(m){if(m&&!favs.includes(m)){favs.unshift(m);save('favs',favs);drawFavs();drawMlist();if(window.drawMl)drawMl()}}
 $('#mcats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mcat=b.dataset.c;drawMcats();drawMlist()});
 $('#mlist').addEventListener('click',e=>{const b=e.target.closest('button');if(b)addFav(lib[mcat][+b.dataset.i])});
 $('#nextM').addEventListener('click',()=>{mi=(mi+1)%allM.length;showM();bumpStreak()});
@@ -710,7 +763,7 @@ $('#saveM').addEventListener('click',()=>addFav(allM[mi]));
 $('#readM').addEventListener('click',()=>{if(tts)tts.speak(allM[mi]).catch(()=>{})});
 $('#addM').addEventListener('click',()=>{const v=$('#newM').value.trim();if(!v)return;addFav(v);$('#newM').value=''});
 $('#newM').addEventListener('keydown',e=>{if(e.key==='Enter')$('#addM').click()});
-$('#favs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;favs.splice(+b.dataset.i,1);save('favs',favs);drawFavs();drawMlist()});
+$('#favs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;favs.splice(+b.dataset.i,1);save('favs',favs);drawFavs();drawMlist();if(window.drawMl)drawMl()});
 const A=['I am','I choose to be','Today I am','I keep becoming','I am proud to be'],B=['fearless','patient','unstoppable','grateful','focused','at peace','disciplined','magnetic'],C=['in every room I walk into.','with every breath.','no matter what today brings.','one step at a time.','and it shows.','because I decided to be.'];
 const pick=a=>a[Math.floor(Math.random()*a.length)];let lastRemix='';
 $('#spin').addEventListener('click',()=>{let n=0;const t=setInterval(()=>{lastRemix=`${pick(A)} ${pick(B)} ${pick(C)}`;$('#remix').textContent=lastRemix;if(++n>7){clearInterval(t);bumpStreak()}},70)});
