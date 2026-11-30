@@ -1,0 +1,80 @@
+{
+  "name": "AuraTuned",
+  "short_name": "AuraTuned",
+  "description": "Sleep and focus sounds, binaural beats, guided meditation, mantras, workouts, food tracking and goals in one app.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a1128",
+  "theme_color": "#1a1128",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/",
+  "categories": [
+    "health",
+    "lifestyle",
+    "fitness"
+  ],
+  "lang": "en-US",
+  "screenshots": [
+    {
+      "src": "store/screenshot-1-home.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Daily routine"
+    },
+    {
+      "src": "store/screenshot-2-sound.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Sleep and focus sounds"
+    },
+    {
+      "src": "store/screenshot-3-med.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Guided meditation"
+    },
+    {
+      "src": "store/screenshot-4-mind.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Mantras and journaling"
+    },
+    {
+      "src": "store/screenshot-5-fit.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Guided workouts"
+    },
+    {
+      "src": "store/screenshot-6-food.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Food and water tracking"
+    }
+  ]
+}
