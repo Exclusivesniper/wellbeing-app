@@ -23,7 +23,7 @@
   let pushT = null;
   async function push() {
     if (!sb || !uid) return;
-    const now = new Date().toISOString();
+    let now = lsGet('wb2__changed'); if (!now) { now = new Date().toISOString(); lsSet('wb2__changed', now) }
     const { error } = await sb.from('user_state').upsert({ user_id: uid, data: localData(), updated_at: now });
     if (!error) lsSet('wb2__synced', now);
   }

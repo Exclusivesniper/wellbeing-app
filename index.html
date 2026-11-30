@@ -1284,6 +1284,24 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
 
 drawCats();drawPresets();setHP(headphones);syncC();showM();drawMcats();drawMlist();drawFavs();drawFill();drawRep();drawFit();drawFood();drawGoals();drawStack();drawStats();drawGroups();drawPat();drawCh();drawMed();drawCI();drawStackLog();drawBadges();drawJ();newMB();drawBW();drawGym();show(load('tab','home'));
 
+if(window.claude&&claude.use&&!('__sb' in window)){
+  /* Back up personal data to the viewer's own private space in their Claude account. */
+  Promise.all([claude.use('db'),claude.use('user')]).then(async([d,u])=>{if(!d||!u)return;let id;try{id=await u.id()}catch(e){}if(!id)return;
+    const ref=d.doc('data/users/'+id+'/state'),PF='wb2_';
+    const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:k=>v=>{try{localStorage.setItem(k,v)}catch(e){}}};
+    const snap=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(PF)&&k!=='wb2_tab'&&!k.startsWith('wb2__'))o[k]=localStorage.getItem(k)}}catch(e){}return o};
+    let busy=false,again=false,t=null,leaving=false;
+    async function push(){if(leaving)return;if(busy){again=true;return}busy=true;try{const data=snap();if(Object.keys(data).length){let at=ls.get('wb2__changed');if(!at){at=new Date().toISOString();ls.set('wb2__changed')(at)}await ref.set({data,at});ls.set('wb2__synced')(at)}}catch(e){}busy=false;if(again){again=false;push()}}
+    window.__wbDirty=()=>{ls.set('wb2__changed')(new Date().toISOString());clearTimeout(t);t=setTimeout(push,2000)};
+    try{window.addEventListener('pagehide',()=>{clearTimeout(t);push()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(t);push()}})}catch(e){}
+    let row=null;try{const g=await ref.get();row=g&&(typeof g.data==='function'?g.data():g)}catch(e){}
+    const changed=ls.get('wb2__changed')||'1970-01-01T00:00:00Z',local=snap();
+    if(row&&row.data&&Object.keys(row.data).length&&(new Date(row.at)>new Date(changed)||Object.keys(local).length<2)){
+      Object.entries(row.data).forEach(([k,v])=>{if(typeof v==='string'&&k.startsWith(PF))ls.set(k)(v)});ls.set('wb2__changed')(row.at);
+      let done=false;try{done=sessionStorage.getItem('wb_restored')===row.at}catch(e){}
+      if(!done&&ls.get('wb2__changed')===row.at){try{sessionStorage.setItem('wb_restored',row.at)}catch(e){}leaving=true;location.reload()}}
+    else if(Object.keys(local).length)push()}).catch(()=>{});
+}
 if(window.claude&&claude.use){
   claude.use('sample').then(s=>{sample=s;if(!s)$('#coachNote').textContent='Sign in to use your AI coach: tap Sign in at the top of Home.'}).catch(()=>{});
   claude.use('tts').then(t=>{tts=t;drawFavs();drawVoices()}).catch(()=>{});
