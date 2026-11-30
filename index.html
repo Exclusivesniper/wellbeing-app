@@ -596,7 +596,7 @@ section[hidden],.hide{display:none!important}
   <section id="v-near" hidden>
     <div class="card">
       <div class="stat" style="align-items:center"><h2 style="margin:0">Nearby places</h2><button class="x" id="nrBack">&larr; Home</button></div>
-      <p class="note" style="margin-top:4px">Find places near you to ground, fill up at a spring, soak, shop local and more.</p>
+      <p class="note" style="margin-top:4px">Find places near you to ground, find natural springs, soak, shop local and more. Tap several filters to see them together.</p>
       <div class="row"><button class="pri grow" id="nrLoc">Use my location</button></div>
       <div class="row" style="margin-top:8px"><input type="text" class="grow" id="nrCity" placeholder="Or type a city or ZIP" maxlength="80"><button id="nrGo">Search</button></div>
       <p class="note" id="nrStatus"></p>
@@ -1326,7 +1326,7 @@ $('#shareClose').addEventListener('click',()=>$('#shareM').hidden=true);
 $('#shareGo').addEventListener('click',async()=>{try{const f=new File([shareBlob],'my-progress.png',{type:'image/png'});if(navigator.canShare({files:[f]}))await navigator.share({files:[f],text:'My progress on AuraTuned'});else throw 0}catch(e){$('#shareNote').textContent='Sharing isn\'t available here. Long-press the image to save it instead.'}});
 
 /* ================= BACKUP ================= */
-const BK=['streak','nrCat','learn','rcPush','fast','dreams','rc','ldInt','rcEvery','wbSnd','brOpt','voice','mDis','mixes','hp','favs','rep','wlog','steps','food','water','tgt','goals','perfect','focus','profile','med','checkin','stackLog','journal','myR','gym','ghist'];
+const BK=['streak','nrCats','learn','rcPush','fast','dreams','rc','ldInt','rcEvery','wbSnd','brOpt','voice','mDis','mixes','hp','favs','rep','wlog','steps','food','water','tgt','goals','perfect','focus','profile','med','checkin','stackLog','journal','myR','gym','ghist'];
 $('#bkCopy').addEventListener('click',async()=>{const d={};BK.forEach(k=>{const v=load(k,undefined);if(v!==undefined)d[k]=v});const txt=JSON.stringify({wellbeing:1,d});$('#bkText').value=txt;
   try{await navigator.clipboard.writeText(txt);$('#bkNote').textContent='Backup copied. Paste it into your notes.'}catch(e){$('#bkNote').textContent='Select the text below and copy it.'}});
 /* Merge a backup into what is already here: lists are combined without duplicates, day-by-day logs are combined, counters keep the higher value. */
@@ -1571,53 +1571,69 @@ setTimeout(lnDrawHome,0);
 $('#homeLearn').addEventListener('click',()=>{show('learn');lnDrawHome();lnView('lnHome')});document.querySelectorAll('[data-course]').forEach(b=>b.addEventListener('click',()=>lnOpenCourse(b.dataset.course)));
 
 
-/* ================= NEARBY PLACES (OpenStreetMap) ================= */
+/* ================= NEARBY PLACES (OpenStreetMap, cached by AuraTuned's server) ================= */
 const NR_CATS=[
- {id:'ground',n:'Grounding',e:'🌿',c:'#2e9e6a',km:8,tip:'Grounding means standing or walking barefoot on natural ground like grass, sand or soil. Watch for sharp objects, heat and sprinklers.',q:['nwr["leisure"="park"]','nwr["natural"="beach"]','nwr["leisure"="nature_reserve"]','nwr["leisure"="garden"]["access"!="private"]'],lab:t=>t.natural==='beach'?'Beach':t.leisure==='nature_reserve'?'Nature reserve':t.leisure==='garden'?'Garden':'Park'},
- {id:'spring',n:'Springs & fountains',e:'💧',c:'#2a6df4',km:40,tip:'Natural spring water is not tested or treated. Many springs are not safe to drink without testing or filtering, so check local guidance first. Drinking fountains are public taps.',q:['nwr["natural"="spring"]',['node["amenity"="drinking_water"]',4],['node["amenity"="water_point"]',15]],lab:t=>t.natural==='spring'?(t.drinking_water==='yes'?'Spring (marked drinkable)':t.drinking_water==='no'?'Spring (marked not drinkable)':'Natural spring'):t.amenity==='water_point'?'Water fill station':'Drinking fountain'},
- {id:'soak',n:'Hot springs & soaking',e:'♨️',c:'#d9534f',km:250,tip:'Check water temperature and posted rules before soaking, limit your time, and stay hydrated. Skip hot soaks if you are pregnant or have heart problems unless a doctor says it\'s okay.',q:['nwr["natural"="hot_spring"]',['nwr["amenity"="public_bath"]',80],['nwr["bath:type"]',80],['nwr["leisure"="sauna"]',20]],lab:t=>t.natural==='hot_spring'?'Hot spring':t.leisure==='sauna'?'Sauna':'Bath house / soaking'},
- {id:'market',n:'Farmers markets',e:'🧺',c:'#e08a1e',km:40,tip:'Market days and hours change by season. Check the market\'s page before you go.',q:['nwr["amenity"="marketplace"]','nwr["shop"="farm"]','nwr["name"~"[Ff]armers.? [Mm]arket"]'],lab:t=>t.shop==='farm'?'Farm stand':'Market'},
- {id:'food',n:'Health food',e:'🥬',c:'#6aa84f',km:20,tip:'Health food and organic stores near you.',q:['nwr["shop"="health_food"]','nwr["shop"="organic"]','nwr["shop"="nutrition_supplements"]'],lab:t=>t.shop==='nutrition_supplements'?'Supplements':t.shop==='organic'?'Organic store':'Health food store'},
- {id:'move',n:'Yoga & trails',e:'🧘',c:'#7b5cd6',km:20,tip:'Yoga studios and walking or hiking spots near you.',q:['nwr["sport"="yoga"]','nwr["leisure"="fitness_centre"]["name"~"[Yy]oga"]','node["tourism"="viewpoint"]','nwr["highway"="trailhead"]'],lab:t=>t.sport==='yoga'||/yoga/i.test(t.name||'')?'Yoga':t.tourism==='viewpoint'?'Viewpoint':'Trailhead'}
+ {id:'ground',n:'Grounding',e:'🌿',c:'#2e9e6a',km:8,tip:'Grounding: stand or walk barefoot on natural ground like grass, sand or soil. Watch for sharp objects, heat and sprinklers.',lab:t=>t.natural==='beach'?'Beach':t.leisure==='nature_reserve'?'Nature reserve':t.leisure==='garden'?'Garden':'Park'},
+ {id:'spring',n:'Natural springs',e:'💧',c:'#2a6df4',km:40,tip:'Natural spring water isn\'t tested or treated. Many springs aren\'t safe to drink without testing or filtering, so check local guidance first.',lab:t=>t.drinking_water==='yes'?'Natural spring (marked drinkable)':t.drinking_water==='no'?'Natural spring (marked not drinkable)':'Natural spring'},
+ {id:'soak',n:'Hot springs & soaking',e:'♨️',c:'#d9534f',km:250,tip:'Hot springs: check the water temperature and posted rules, limit your time and stay hydrated. Skip hot soaks if you\'re pregnant or have heart problems unless a doctor says it\'s okay.',lab:t=>t.natural==='hot_spring'?'Hot spring':t.leisure==='sauna'?'Sauna':'Bath house / soaking'},
+ {id:'market',n:'Farmers markets',e:'🧺',c:'#e08a1e',km:40,tip:'Market days and hours change by season, so check before you go.',lab:t=>t.shop==='farm'?'Farm stand':'Market'},
+ {id:'food',n:'Health food',e:'🥬',c:'#6aa84f',km:20,tip:'',lab:t=>t.shop==='nutrition_supplements'?'Supplements':t.shop==='organic'?'Organic store':'Health food store'},
+ {id:'move',n:'Yoga & trails',e:'🧘',c:'#7b5cd6',km:20,tip:'',lab:t=>t.sport==='yoga'||/yoga/i.test(t.name||'')?'Yoga':t.tourism==='viewpoint'?'Viewpoint':'Trailhead'}
 ];
-let nr={lat:null,lon:null,label:'',cat:load('nrCat','ground'),mult:1,map:null,layer:null,me:null,res:[]};
-const NR_OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+const NR_URL='https://ifouqcxjqzlgqccoxzog.supabase.co/functions/v1/places';
+let nrSel=load('nrCats',null);if(!Array.isArray(nrSel)||!nrSel.length)nrSel=[load('nrCat','ground')].filter(id=>NR_CATS.some(c=>c.id===id));if(!nrSel.length)nrSel=['ground'];
+let nr={lat:null,lon:null,label:'',mult:1,map:null,layer:null,me:null,res:[],data:{},run:0};
 function nrStatus(t){$('#nrStatus').textContent=t}
-function nrDrawCats(){$('#nrCats').innerHTML=NR_CATS.map(c=>`<button class="chip" aria-pressed="${c.id===nr.cat}" data-c="${c.id}">${c.e} ${esc(c.n)}</button>`).join('')}
-function nrLoadLeaflet(){return new Promise((res,rej)=>{if(window.L)return res();const l=document.createElement('link');l.rel='stylesheet';l.href='vendor/leaflet/leaflet.css';document.head.appendChild(l);const s=document.createElement('script');s.src='vendor/leaflet/leaflet.js';s.onload=()=>res();s.onerror=()=>rej();document.head.appendChild(s)})}
+function nrDrawCats(){$('#nrCats').innerHTML=NR_CATS.map(c=>`<button class="chip" aria-pressed="${nrSel.includes(c.id)}" data-c="${c.id}">${c.e} ${esc(c.n)}</button>`).join('')+`<button class="chip" data-c="__all" aria-pressed="${nrSel.length===NR_CATS.length}">All</button>`}
+function nrLoadLeaflet(){return new Promise((res,rej)=>{if(window.L&&window.L.map)return res();const l=document.createElement('link');l.rel='stylesheet';l.href='vendor/leaflet/leaflet.css';document.head.appendChild(l);const s=document.createElement('script');s.src='vendor/leaflet/leaflet.js';s.onload=()=>res();s.onerror=()=>rej();document.head.appendChild(s)})}
 function nrEnsureMap(){if(!nr.mapP)nr.mapP=nrMakeMap();return nr.mapP}
 async function nrMakeMap(){try{await nrLoadLeaflet()}catch(e){nr.mapP=null;$('#nrMap').textContent='The map works on auratuned.com and in the AuraTuned app.';return false}
   $('#nrMap').textContent='';nr.map=window.L.map('nrMap',{zoomControl:true,attributionControl:true}).setView([nr.lat||36.17,nr.lon||-115.14],12);
   window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(nr.map);nr.layer=window.L.layerGroup().addTo(nr.map);return true}
 const nrKm=(a,b,c,d)=>{const R=6371,t=x=>x*Math.PI/180,dl=t(c-a),dn=t(d-b),h=Math.sin(dl/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 const nrMi=km=>{const m=km*0.621371;return m<0.1?'nearby':m<10?m.toFixed(1)+' mi':Math.round(m)+' mi'};
-async function nrFetch(cat){const rad=Math.round(cat.km*1000*nr.mult),key='nr_'+cat.id+'_'+nr.lat.toFixed(2)+'_'+nr.lon.toFixed(2)+'_'+rad;
-  try{const c=JSON.parse(sessionStorage.getItem(key)||'null');if(c&&Date.now()-c.t<6*36e5)return c.d}catch(e){}
-  const q='[out:json][timeout:25];('+cat.q.map(x=>Array.isArray(x)?x[0]+'(around:'+Math.round(x[1]*1000*nr.mult)+','+nr.lat+','+nr.lon+');':x+'(around:'+rad+','+nr.lat+','+nr.lon+');').join('')+');out center tags;';
-  let last;for(const url of NR_OVERPASS){try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),25000);let r;try{r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q),signal:ac.signal})}finally{clearTimeout(to)}if(!r.ok)throw new Error(r.status);const j=await r.json();
-    const d=(j.elements||[]).map(el=>{const la=el.lat??el.center?.lat,lo=el.lon??el.center?.lon,t=el.tags||{};if(la==null||['private','no','customers'].includes(t.access)||(t.leisure==='garden'&&!t.name)||(t.leisure==='park'&&!t.name&&cat.id==='ground'&&t.access==='permissive'))return null;return {la,lo,t,km:nrKm(nr.lat,nr.lon,la,lo)}}).filter(Boolean).sort((a,b)=>a.km-b.km);
-    const seen=new Set(),out=[];for(const x of d){const k=(x.t.name||'')+'|'+x.la.toFixed(3)+'|'+x.lo.toFixed(3);if(seen.has(k))continue;seen.add(k);out.push(x);if(out.length>=60)break}
-    try{sessionStorage.setItem(key,JSON.stringify({t:Date.now(),d:out}))}catch(e){}return out}catch(e){last=e}}throw last}
-async function nrSearch(){if(nr.lat==null){nrStatus('Tap "Use my location" or type a city to start.');return}
-  const cat=NR_CATS.find(c=>c.id===nr.cat)||NR_CATS[0];$('#nrTip').textContent=cat.tip;$('#nrCount').textContent='Searching...';$('#nrList').innerHTML='';$('#nrWider').hidden=true;
-  let ok=false;try{ok=await nrEnsureMap()}catch(e){ok=false}let res=[];try{res=await nrFetch(cat)}catch(e){$('#nrCount').textContent='';nrStatus('The places service is busy right now. Try again in a minute.');return}
-  nr.res=res;nrStatus(nr.label?'Showing places near '+nr.label+'.':'');
-  $('#nrCount').textContent=res.length?res.length+(res.length>=60?'+':'')+' '+cat.n.toLowerCase()+' within '+nrMi(cat.km*nr.mult):'None found within '+nrMi(cat.km*nr.mult);$('#nrWider').hidden=nr.mult>=8;
-  $('#nrList').innerHTML=res.length?res.slice(0,40).map((x,i)=>{const t=x.t,nm=t.name||cat.lab(t),bits=[cat.lab(t)];if(t.opening_hours)bits.push(t.opening_hours);if(t.fee==='yes')bits.push('fee');if(t.fee==='no')bits.push('free');
+/* One category's raw places for the current area: memory -> this device (6h) -> server cache -> live lookup. */
+async function nrGet(cat){const key=cat.id+'|'+(Math.round(nr.lat*10)/10)+'|'+(Math.round(nr.lon*10)/10)+'|'+nr.mult;
+  if(nr.data[key])return nr.data[key];
+  try{const c=JSON.parse(localStorage.getItem('wb2__nr_'+key)||'null');if(c&&Date.now()-c.t<6*36e5){nr.data[key]=c.d;return c.d}}catch(e){}
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),35000);
+  try{const r=await fetch(NR_URL,{method:'POST',headers:{'Content-Type':'application/json',apikey:'sb_publishable_Sx5bmRoc1r-AwHYP3J8W5w_i5LA3E5g'},body:JSON.stringify({cat:cat.id,lat:nr.lat,lon:nr.lon,mult:nr.mult}),signal:ac.signal});const j=await r.json();if(!r.ok||!Array.isArray(j.places))throw new Error(j.error||r.status);
+    nr.data[key]=j.places;try{localStorage.setItem('wb2__nr_'+key,JSON.stringify({t:Date.now(),d:j.places}))}catch(e){}return j.places}finally{clearTimeout(to)}}
+function nrPrep(cat,raw){const lim=cat.km*nr.mult;return raw.map(x=>{const t=x.t||{};if((t.leisure==='garden'&&!t.name))return null;const km=nrKm(nr.lat,nr.lon,x.la,x.lo);return km<=lim?{la:x.la,lo:x.lo,t,km,cat}:null}).filter(Boolean).sort((a,b)=>a.km-b.km).slice(0,60)}
+function nrRender(){const ok=!!nr.map,cats=NR_CATS.filter(c=>nrSel.includes(c.id));let all=[];const pend=[],fail=[];
+  cats.forEach(c=>{const v=nr.cur[c.id];if(v==='wait')pend.push(c);else if(v==='err')fail.push(c);else if(v)all=all.concat(v)});
+  all.sort((a,b)=>a.km-b.km);nr.res=all;
+  const per=cats.filter(c=>Array.isArray(nr.cur[c.id])).map(c=>`${c.e} ${nr.cur[c.id].length}${nr.cur[c.id].length>=60?'+':''}`).join('  ');
+  $('#nrCount').textContent=(per?per:'')+(pend.length?(per?'  · ':'')+'loading '+pend.map(c=>c.e).join(' ')+'...':'');
+  $('#nrWider').hidden=nr.mult>=8||!!pend.length;
+  if(fail.length)nrStatus('Some places couldn\'t load ('+fail.map(c=>c.n).join(', ')+'). Try again in a minute.');else nrStatus(nr.label?'Showing places near '+nr.label+'.':'');
+  $('#nrTip').textContent=cats.map(c=>c.tip).filter(Boolean).join(' ');
+  const show=all.slice(0,80);
+  $('#nrList').innerHTML=show.length?show.map((x,i)=>{const t=x.t,c=x.cat,nm=t.name||c.lab(t),bits=[c.lab(t)];if(t.opening_hours)bits.push(t.opening_hours);if(t.fee==='yes')bits.push('fee');if(t.fee==='no')bits.push('free');
     const web=/^https?:\/\//.test(t.website||t['contact:website']||'')?(t.website||t['contact:website']):'';
-    return `<li class="nr-row"><div class="nr-top"><b>${cat.e} ${esc(nm)}</b><span class="tag">${nrMi(x.km)}</span></div><div class="nr-meta">${esc(bits.join(' · '))}</div><div class="row"><button class="x" data-i="${i}">Show on map</button><a class="btn x" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${x.la},${x.lo}">Directions</a>${web?`<a class="btn x" target="_blank" rel="noopener" href="${esc(web)}">Website</a>`:''}</div></li>`}).join(''):'<li><span class="t note">Nothing listed close by. Try "Search wider" or another category.</span></li>';
+    return `<li class="nr-row"><div class="nr-top"><b>${c.e} ${esc(nm)}</b><span class="tag">${nrMi(x.km)}</span></div><div class="nr-meta">${esc(bits.join(' · '))}</div><div class="row"><button class="x" data-i="${i}">Show on map</button><a class="btn x" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${x.la},${x.lo}">Directions</a>${web?`<a class="btn x" target="_blank" rel="noopener" href="${esc(web)}">Website</a>`:''}</div></li>`}).join(''):(pend.length?'<li><span class="t note">Loading places...</span></li>':'<li><span class="t note">Nothing listed close by. Try "Search wider" or another filter.</span></li>');
   if(ok){nr.layer.clearLayers();const pts=[[nr.lat,nr.lon]];
     if(!nr.me)nr.me=window.L.marker([nr.lat,nr.lon],{icon:window.L.divIcon({className:'',html:'<div class="nr-me"></div>',iconSize:[16,16]})}).addTo(nr.map);else nr.me.setLatLng([nr.lat,nr.lon]);
-    res.slice(0,40).forEach((x,i)=>{const m=window.L.marker([x.la,x.lo],{icon:window.L.divIcon({className:'',html:`<div class="nr-pin" style="background:${cat.c}"><span>${cat.e}</span></div>`,iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28]})});
-      const pop=document.createElement('div');const b=document.createElement('b');b.textContent=x.t.name||cat.lab(x.t);pop.appendChild(b);pop.appendChild(document.createElement('br'));pop.appendChild(document.createTextNode(cat.lab(x.t)+' · '+nrMi(x.km)+' '));const a=document.createElement('a');a.href=`https://www.google.com/maps/dir/?api=1&destination=${x.la},${x.lo}`;a.target='_blank';a.rel='noopener';a.textContent='Directions';pop.appendChild(a);
+    show.forEach((x,i)=>{const c=x.cat,m=window.L.marker([x.la,x.lo],{icon:window.L.divIcon({className:'',html:`<div class="nr-pin" style="background:${c.c}"><span>${c.e}</span></div>`,iconSize:[30,30],iconAnchor:[15,30],popupAnchor:[0,-28]})});
+      const pop=document.createElement('div');const b=document.createElement('b');b.textContent=x.t.name||c.lab(x.t);pop.appendChild(b);pop.appendChild(document.createElement('br'));pop.appendChild(document.createTextNode(c.lab(x.t)+' · '+nrMi(x.km)+' '));const a=document.createElement('a');a.href=`https://www.google.com/maps/dir/?api=1&destination=${x.la},${x.lo}`;a.target='_blank';a.rel='noopener';a.textContent='Directions';pop.appendChild(a);
       m.bindPopup(pop);m.addTo(nr.layer);x.m=m;if(i<15)pts.push([x.la,x.lo])});
-    nr.map.invalidateSize();if(pts.length>1)nr.map.fitBounds(pts,{padding:[30,30],maxZoom:15});else nr.map.setView([nr.lat,nr.lon],12)}}
+    nr.map.invalidateSize();if(!nr.fitted&&pts.length>1){nr.map.fitBounds(pts,{padding:[30,30],maxZoom:15});if(!pend.length)nr.fitted=true}else if(pts.length<=1)nr.map.setView([nr.lat,nr.lon],12)}}
+async function nrSearch(){if(nr.lat==null){nrStatus('Tap "Use my location" or type a city to start.');return}
+  const run=++nr.run,cats=NR_CATS.filter(c=>nrSel.includes(c.id));nr.cur={};nr.fitted=false;cats.forEach(c=>nr.cur[c.id]='wait');
+  try{await nrEnsureMap()}catch(e){}nrRender();
+  await Promise.all(cats.map(async c=>{try{const raw=await nrGet(c);if(run!==nr.run)return;nr.cur[c.id]=nrPrep(c,raw)}catch(e){if(run!==nr.run)return;nr.cur[c.id]='err'}nrRender()}));
+  if(run===nr.run)nrPrefetch(run)}
+/* Quietly load the other categories so switching filters is instant. */
+async function nrPrefetch(run){for(const c of NR_CATS){if(run!==nr.run)return;if(nrSel.includes(c.id))continue;try{await nrGet(c)}catch(e){}}}
 function nrSet(lat,lon,label){nr.lat=lat;nr.lon=lon;nr.label=label||'';nr.mult=1;save('nrLast',{lat,lon,label:nr.label});nrSearch()}
 $('#nrLoc').addEventListener('click',()=>{if(!navigator.geolocation){nrStatus('Location isn\'t available here. Type a city instead.');return}nrStatus('Finding you...');
   navigator.geolocation.getCurrentPosition(p=>nrSet(p.coords.latitude,p.coords.longitude,'you'),e=>nrStatus(e.code===1?'Location is turned off for AuraTuned. Allow it in your settings, or type a city.':'Couldn\'t get your location. Type a city instead.'),{enableHighAccuracy:false,timeout:12000,maximumAge:300000})});
 async function nrCity(){const q=$('#nrCity').value.trim();if(!q)return;nrStatus('Looking up '+q+'...');try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));const j=await r.json();if(!j.length){nrStatus('Couldn\'t find that place. Try a city and state.');return}nrSet(+j[0].lat,+j[0].lon,j[0].display_name.split(',').slice(0,2).join(','))}catch(e){nrStatus('Couldn\'t look that up right now. Try again in a minute.')}}
 $('#nrGo').addEventListener('click',nrCity);$('#nrCity').addEventListener('keydown',e=>{if(e.key==='Enter')nrCity()});
-$('#nrCats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;nr.cat=b.dataset.c;nr.mult=1;save('nrCat',nr.cat);nrDrawCats();nrSearch()});
+$('#nrCats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.c;
+  if(id==='__all')nrSel=nrSel.length===NR_CATS.length?['ground']:NR_CATS.map(c=>c.id);
+  else if(nrSel.includes(id)){if(nrSel.length>1)nrSel=nrSel.filter(x=>x!==id)}else nrSel=nrSel.concat(id);
+  save('nrCats',nrSel);nrDrawCats();nrSearch()});
 $('#nrWider').addEventListener('click',()=>{nr.mult*=2;nrSearch()});
 $('#nrList').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b||!nr.map)return;const x=nr.res[+b.dataset.i];if(!x||!x.m)return;nr.map.setView([x.la,x.lo],16);x.m.openPopup();try{$('#nrMap').scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}});
 function nrOpen(){show('near');nrDrawCats();const last=load('nrLast',null);if(last&&nr.lat==null){nr.lat=last.lat;nr.lon=last.lon;nr.label=last.label;nrSearch()}else if(nr.lat!=null){nrEnsureMap().then(ok=>{if(ok)nr.map.invalidateSize()})}else{nrStatus('Tap "Use my location" or type a city to start.');nrEnsureMap()}}
