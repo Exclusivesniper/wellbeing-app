@@ -1620,11 +1620,21 @@ function nrOverpass(q){const ctrls=NR_MIRRORS.map(()=>new AbortController());let
   return new Promise((res,rej)=>{let fails=0;NR_MIRRORS.forEach((u,i)=>{const to=setTimeout(()=>ctrls[i].abort(),30000);
     fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q),signal:ctrls[i].signal}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{clearTimeout(to);if(done)return;if(!Array.isArray(j.elements))throw new Error('bad');done=true;ctrls.forEach((c,k)=>{if(k!==i)c.abort()});res(j)})
     .catch(()=>{clearTimeout(to);if(++fails===NR_MIRRORS.length&&!done)rej(new Error('busy'))})})})}
-/* One category's places around the current area: memory -> this phone (7 days) -> live lookup. */
+/* Weekly pre-built US place tiles hosted on GitHub (fast). Returns null when the area isn't covered, so the live lookup is used instead. */
+const NR_TILES=['https://raw.githubusercontent.com/Exclusivesniper/wellbeing-app/places-data/','https://cdn.jsdelivr.net/gh/Exclusivesniper/wellbeing-app@places-data/'];
+let nrIdx=null;async function nrGetJson(path){let last;for(const base of NR_TILES){const ac=new AbortController(),to=setTimeout(()=>ac.abort(),8000);try{const r=await fetch(base+path,{signal:ac.signal});if(r.status===404)return null;if(!r.ok)throw new Error(r.status);return await r.json()}catch(e){last=e}finally{clearTimeout(to)}}throw last}
+async function nrTiles(cat){const inUS=nr.lat>18&&nr.lat<72&&nr.lon>-180&&nr.lon<-64;if(!inUS)return null;
+  if(!nrIdx){try{nrIdx=await nrGetJson('index.json')}catch(e){nrIdx=null}if(!nrIdx){nrIdx=false;return null}}if(nrIdx===false)return null;
+  const have=new Set(nrIdx[cat.id]||[]),km=cat.km*nr.mult+8,dLa=km/111,dLo=km/(111*Math.max(0.2,Math.cos(nr.lat*Math.PI/180))),keys=[];
+  for(let a=Math.floor(nr.lat-dLa);a<=Math.floor(nr.lat+dLa);a++)for(let b=Math.floor(nr.lon-dLo);b<=Math.floor(nr.lon+dLo);b++){const k=a+'_'+b;if(have.has(k))keys.push(k)}
+  const parts=await Promise.all(keys.slice(0,60).map(k=>nrGetJson(cat.id+'/'+k+'.json').catch(()=>[])));
+  return parts.flat().filter(Boolean).map(x=>({la:x[0],lo:x[1],t:x[2]||{}}))}
+/* One category's places around the current area: memory -> this phone (7 days) -> pre-built tiles -> live lookup. */
 async function nrGet(cat){const clat=Math.round(nr.lat*10)/10,clon=Math.round(nr.lon*10)/10,key=cat.id+'|'+clat+'|'+clon+'|'+nr.mult;
   if(nr.data[key])return nr.data[key];
   try{const c=JSON.parse(localStorage.getItem('wb2__nr_'+key)||'null');if(c&&Date.now()-c.t<7*864e5){nr.data[key]=c.d;return c.d}}catch(e){}
   if(nr.inflight[key])return nr.inflight[key];
+  try{const tl=await nrTiles(cat);if(tl){nr.data[key]=tl;try{localStorage.setItem('wb2__nr_'+key,JSON.stringify({t:Date.now(),d:tl}))}catch(e){}return tl}}catch(e){}
   const q='[out:json][timeout:25];('+NR_Q[cat.id].map(([sel,km])=>sel+'(around:'+Math.round((km*nr.mult+8)*1000)+','+clat+','+clon+');').join('')+');out center tags;';
   nr.inflight[key]=nrOverpass(q).then(j=>{const seen=new Set(),out=[];for(const el of j.elements){const la=el.lat??el.center?.lat,lo=el.lon??el.center?.lon;if(la==null)continue;const t={};NR_KEEP.forEach(k=>{if(el.tags&&el.tags[k]!=null)t[k]=String(el.tags[k]).slice(0,200)});
       if(['private','no','customers'].includes(t.access))continue;const id=(t.name||'')+'|'+la.toFixed(4)+'|'+lo.toFixed(4);if(seen.has(id))continue;seen.add(id);out.push({la:+la.toFixed(6),lo:+lo.toFixed(6),t})}

@@ -1,0 +1,48 @@
+name: Nearby places data (weekly)
+on:
+  schedule:
+    - cron: "23 9 * * 1"   # Mondays ~1:23 AM Pacific
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/places-data.yml", "tools/build_places.py"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install osmium
+        run: sudo apt-get update -y && sudo apt-get install -y osmium-tool
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true; df -h .
+      - name: Download and filter each US region
+        run: |
+          set -e
+          mkdir -p work
+          for r in us-west us-pacific us-midwest us-south us-northeast; do
+            echo "== $r"
+            curl -sSfL -o work/r.pbf "https://download.geofabrik.de/north-america/${r}-latest.osm.pbf"
+            osmium tags-filter work/r.pbf \
+              nwr/leisure=park,nature_reserve,garden,sauna nwr/natural=beach,spring,hot_spring \
+              nwr/amenity=public_bath,marketplace nwr/shop=farm,health_food,organic,nutrition_supplements \
+              nwr/sport=yoga n/tourism=viewpoint nwr/highway=trailhead \
+              -o work/f.pbf --overwrite
+            rm -f work/r.pbf
+            osmium export work/f.pbf -f geojsonseq --geometry-types=point,polygon,linestring -o "work/${r}.geojsonseq" --overwrite
+            rm -f work/f.pbf
+            ls -lh "work/${r}.geojsonseq"
+          done
+      - name: Build tiles
+        run: python3 tools/build_places.py out work/*.geojsonseq && du -sh out
+      - name: Publish to the places-data branch
+        run: |
+          cd out
+          git init -q -b places-data
+          git config user.name "AuraTuned bot"; git config user.email "Exclusivesniper@users.noreply.github.com"
+          echo "Weekly OpenStreetMap extract for AuraTuned Nearby. Data (c) OpenStreetMap contributors, ODbL." > README.md
+          git add -A && git commit -q -m "Places data $(date -u +%F)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" places-data
+          curl -s "https://purge.jsdelivr.net/gh/${{ github.repository }}@places-data/index.json" || true
