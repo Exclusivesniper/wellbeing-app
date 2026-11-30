@@ -734,7 +734,7 @@ const presets=[
  {c:'Solfeggio',n:'285 Hz',d:'Restore',m:'pure',f:285,b:0},
  {c:'Solfeggio',n:'396 Hz',d:'Let go',m:'pure',f:396,b:0},
  {c:'Solfeggio',n:'417 Hz',d:'Fresh start',m:'pure',f:417,b:0},
- {c:'Solfeggio',n:'432 Hz',d:'Natural tuning',m:'pure',f:432,b:0},
+ {c:'Healing',n:'432 Hz',d:'432 Hz tuning (not a solfeggio tone)',m:'pure',f:432,b:0},
  {c:'Solfeggio',n:'528 Hz',d:'Love frequency',m:'pure',f:528,b:0},
  {c:'Solfeggio',n:'639 Hz',d:'Connection',m:'pure',f:639,b:0},
  {c:'Solfeggio',n:'741 Hz',d:'Clarity',m:'pure',f:741,b:0},
@@ -812,9 +812,11 @@ function osc(f,wave,out,pan,arr){const o=ctx.createOscillator();o.type=wave||'si
   if(pan!=null&&ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=pan;o.connect(p);n=p}
   n.connect(out);o.start();arr.push(o);return o}
 function stopArr(arr,t){arr.forEach(s=>{try{s.stop(t)}catch(e){}});arr.length=0}
+/* Isochronic pulse shape: a square wave with softened edges (odd harmonics, tapered) so pulses are distinct on/off beats without clicks. */
+let _isoW=null;function isoWave(){if(_isoW)return _isoW;const n=16,re=new Float32Array(n),im=new Float32Array(n);for(let k=1;k<n;k+=2){im[k]=(4/(Math.PI*k))*Math.exp(-k*k/90)}_isoW=ctx.createPeriodicWave(re,im,{disableNormalization:false});return _isoW}
 function genNodes(p,dest,arr){let mode=p.m;if(mode==='binaural'&&!headphones)mode='iso';
   if(mode==='binaural'){osc(p.f,p.w,dest,-1,arr);osc(p.f+p.b,p.w,dest,1,arr)}
-  else if(mode==='iso'){const amp=ctx.createGain();amp.gain.value=0.5;amp.connect(dest);osc(p.f,p.w,amp,null,arr);const l=ctx.createOscillator();l.frequency.value=p.b;const lg=ctx.createGain();lg.gain.value=0.5;l.connect(lg).connect(amp.gain);l.start();arr.push(l)}
+  else if(mode==='iso'){const amp=ctx.createGain();amp.gain.value=0.5;amp.connect(dest);osc(p.f,p.w,amp,null,arr);const l=ctx.createOscillator();l.setPeriodicWave(isoWave());l.frequency.value=p.b;const lg=ctx.createGain();lg.gain.value=0.5;l.connect(lg).connect(amp.gain);l.start();arr.push(l)}
   else if(mode==='pure'){osc(p.f,p.w,dest,null,arr)}
   else if(mode==='seq'){const o=ctx.createOscillator();o.frequency.value=p.fs[0];const t0=ctx.currentTime;for(let i=1;i<600;i++){o.frequency.setTargetAtTime(p.fs[i%p.fs.length],t0+i*p.step,0.4)}o.connect(dest);o.start();arr.push(o)}
   else if(mode==='chord'){const g2=ctx.createGain();g2.gain.value=1/Math.sqrt(p.fs.length);g2.connect(dest);p.fs.forEach(f=>osc(f,p.w,g2,null,arr))}
@@ -1183,14 +1185,27 @@ $('#bPat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 /* Breath guide: runs a pattern second by second, moves the circle, speaks each phase and count. */
 /* Breath sound: soft filtered noise that rises on the in-breath and falls on the out-breath. */
 let brNoise=null,brCur=null;
-function breathSndStop(){if(brCur&&ctx){const t=ctx.currentTime;try{brCur.g.gain.cancelScheduledValues(t);brCur.g.gain.setTargetAtTime(0,t,.08);brCur.src.stop(t+.5)}catch(e){}}brCur=null}
+function breathSndStop(){if(brCur&&ctx){const t=ctx.currentTime;try{brCur.g.gain.cancelScheduledValues(t);brCur.g.gain.setValueAtTime(brCur.g.gain.value,t);brCur.g.gain.linearRampToValueAtTime(0,t+.12);brCur.src.stop(t+.2)}catch(e){}}brCur=null}
+/* Breath: broadband air noise shaped like a real breath.
+   In = through the nose: airy, brighter, with a narrow nasal resonance, swelling in and tapering at the top.
+   Out = through the mouth: warmer "haaa", quick start and a long natural fade. Holds are silent. */
 function breathSnd(ph,d){try{ac();if(ctx.state==='suspended')ctx.resume();breathSndStop();if(ph===1||ph===3||!d)return;
-  if(!brNoise){const n=ctx.sampleRate*2,b=ctx.createBuffer(1,n,ctx.sampleRate),x=b.getChannelData(0);let l=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;l=(l+0.04*w)/1.04;x[i]=l*3.2+w*0.12}brNoise=b}
-  const t=ctx.currentTime,src=ctx.createBufferSource();src.buffer=brNoise;src.loop=true;
-  const f=ctx.createBiquadFilter();f.type='bandpass';f.Q.value=0.7;const f2=ctx.createBiquadFilter();f2.type='lowpass';f2.frequency.value=2600;const g=ctx.createGain();g.gain.setValueAtTime(0.0001,t);
-  if(ph===0){f.frequency.setValueAtTime(500,t);f.frequency.linearRampToValueAtTime(1300,t+d*0.9);g.gain.linearRampToValueAtTime(0.32,t+d*0.35);g.gain.linearRampToValueAtTime(0.22,t+d*0.8);g.gain.linearRampToValueAtTime(0.0001,t+d*0.97)}
-  else{f.frequency.setValueAtTime(1100,t);f.frequency.linearRampToValueAtTime(420,t+d*0.95);g.gain.linearRampToValueAtTime(0.36,t+Math.min(.5,d*0.15));g.gain.linearRampToValueAtTime(0.0001,t+d*0.97)}
-  src.connect(f).connect(f2).connect(g).connect(out||ctx.destination);src.start(t);src.stop(t+d+0.2);brCur={src,g}}catch(e){}}
+  if(!brNoise){const n=ctx.sampleRate*3,b=ctx.createBuffer(2,n,ctx.sampleRate);for(let c=0;c<2;c++){const x=b.getChannelData(c);let p=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;p=0.6*p+0.4*w;x[i]=0.7*w+0.3*p}}brNoise=b}
+  const t=ctx.currentTime,inh=ph===0,src=ctx.createBufferSource();src.buffer=brNoise;src.loop=true;src.playbackRate.value=inh?1:0.92;
+  const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=inh?220:140;
+  const body=ctx.createBiquadFilter();body.type='bandpass';body.Q.value=inh?0.7:0.6;
+  const res=ctx.createBiquadFilter();res.type='peaking';res.Q.value=inh?3:1.4;res.gain.value=inh?7:4;
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=inh?6500:3800;
+  if(inh){body.frequency.setValueAtTime(1500,t);body.frequency.linearRampToValueAtTime(2300,t+d*0.9);res.frequency.setValueAtTime(950,t);res.frequency.linearRampToValueAtTime(1150,t+d)}
+  else{body.frequency.setValueAtTime(900,t);body.frequency.linearRampToValueAtTime(560,t+d);res.frequency.setValueAtTime(1350,t);res.frequency.linearRampToValueAtTime(1000,t+d)}
+  const g=ctx.createGain(),N=256,cv=new Float32Array(N),peak=inh?0.2:0.24;
+  for(let i=0;i<N;i++){const x=i/(N-1);let e;
+    if(inh)e=x<0.22?Math.pow(Math.sin(x/0.22*Math.PI/2),1.4):x<0.86?0.82+0.18*Math.sin((x-0.22)/0.64*Math.PI/2):Math.pow(Math.cos((x-0.86)/0.14*Math.PI/2),1.5);
+    else e=x<0.07?Math.sin(x/0.07*Math.PI/2):Math.pow(1-(x-0.07)/0.93,1.7);
+    cv[i]=peak*e*(1+0.06*Math.sin(i*0.9)+0.04*(Math.random()-0.5))}
+  g.gain.setValueAtTime(0,t);g.gain.setValueCurveAtTime(cv,t+0.01,Math.max(0.3,d*0.97));
+  const fl=ctx.createOscillator(),flg=ctx.createGain();fl.frequency.value=inh?5.2:3.6;flg.gain.value=peak*0.05;fl.connect(flg).connect(g.gain);fl.start(t);fl.stop(t+d+0.3);
+  src.connect(hp).connect(body).connect(res).connect(lp).connect(g).connect(out||ctx.destination);src.start(t);src.stop(t+d+0.25);brCur={src,g}}catch(e){}}
 function brPlay(o){const st={ph:-1,sec:0,cyc:0,paused:false,t:null,start:Date.now()};const s=o.s;
   function nextPh(ph){let n=ph;do{n=(n+1)%4}while(s[n]===0);return n}
   function tick(){if(st.paused)return;
