@@ -127,10 +127,9 @@ section[hidden],.hide{display:none!important}
 .breath{display:grid;place-items:center;height:220px;position:relative}
 .bc{width:90px;height:90px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0,var(--lav) 55%,#5a3fb0 100%);transform:scale(1);transition:transform 4s ease-in-out;opacity:.9}
 .breath b{position:absolute;font:400 22px/1 "DM Serif Display",Georgia,serif;color:#1a1128}
-.fig{display:block;width:100%;max-width:260px;height:auto;margin:4px auto}
-.fig line,.fig path{stroke:var(--ink);stroke-width:7;stroke-linecap:round;fill:none}
-.fig .fl{stroke:var(--line);stroke-width:3}
-.fig circle{fill:var(--acc)}
+.fig{display:block;width:100%;max-width:340px;height:auto;margin:6px auto;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.bmap{display:block;width:100%;max-width:300px;height:auto;margin:4px auto}.bmap text{font:600 10px system-ui,sans-serif;fill:var(--soft)}
+.tgw h3{margin:10px 0 2px}.tg{margin:2px 0;font-size:14px;color:var(--soft)}.tg b{color:var(--ink);margin-right:4px}.tg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .ch{padding:12px;border:1px solid var(--line);border-radius:14px;margin-top:10px;background:var(--fld)}
 .ch .lb{margin:8px 0 0;padding:0;list-style:none;font-size:14px}
 .ch .lb li{display:flex;justify-content:space-between;padding:3px 0}
@@ -491,6 +490,7 @@ nav button[data-badge]:not([data-badge=''])::after{content:attr(data-badge);posi
       <svg class="fig" id="pFig" viewBox="0 0 200 160" role="img" aria-label="Exercise demo"></svg>
       <div class="timer" id="pTime">0:30</div>
       <p class="note" id="pCue" style="text-align:center;margin:0 0 6px"></p>
+      <div id="pTgt" style="text-align:center;margin:0 0 6px"></div>
       <div class="meter"><i id="pBar" style="width:0%"></i></div>
       <details><summary><b>How to do it</b></summary><ol class="steps" id="pHow"></ol></details>
       <p><a id="pVid" href="#" target="_blank" rel="noopener">Watch a video tutorial</a></p>
@@ -534,6 +534,7 @@ nav button[data-badge]:not([data-badge=''])::after{content:attr(data-badge);posi
       <div id="demo" hidden style="border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;background:var(--fld)">
         <div class="stat"><span id="dName"></span><button class="x" id="dClose">Close</button></div>
         <svg class="fig" id="dFig" viewBox="0 0 200 160" role="img" aria-label="Exercise demo"></svg>
+        <div class="tgw"><h3>Target muscles</h3><div id="dMap"></div><div id="dTgt"></div></div>
         <ol class="steps" id="dHow"></ol>
       </div>
       <ul class="list" id="exlist"></ul>
@@ -1089,7 +1090,7 @@ let myR=load('myR',[]);const allR=()=>routines.concat(myR);
 function drawRoutines(){$('#routines').innerHTML=allR().map((r,i)=>`<button data-i="${i}"><b>${esc(r.n)}</b><small>${esc(r.d)} · ${r.s.length} moves${i>=routines.length?' · yours':''}</small></button>`).join('')}
 drawRoutines();
 $('#exlist').innerHTML=Object.entries(ex).map(([k,e])=>`<li><span class="t"><b>${esc(e.n)}</b><br><span class="note" style="margin:0">${esc(e.cue)}</span></span><button class="x dm" data-k="${k}">Demo</button><a class="btn" href="${vidUrl(e.n)}" target="_blank" rel="noopener">Video</a></li>`).join('');
-$('#exlist').addEventListener('click',e=>{const b=e.target.closest('button.dm');if(!b)return;const k=b.dataset.k;figs.d=k;$('#demo').hidden=false;$('#dName').textContent=ex[k].n;$('#dHow').innerHTML=ex[k].h.map(x=>`<li>${esc(x)}</li>`).join('');try{$('#demo').scrollIntoView({behavior:'smooth',block:'center'})}catch(_){}});
+$('#exlist').addEventListener('click',e=>{const b=e.target.closest('button.dm');if(!b)return;const k=b.dataset.k;figs.d=k;$('#demo').hidden=false;$('#dName').textContent=ex[k].n;$('#dMap').innerHTML=bodyMap(k);$('#dTgt').innerHTML=tgList(k);$('#dHow').innerHTML=ex[k].h.map(x=>`<li>${esc(x)}</li>`).join('');try{$('#demo').scrollIntoView({behavior:'smooth',block:'center'})}catch(_){}});
 $('#dClose').addEventListener('click',()=>{$('#demo').hidden=true;figs.d=null});
 let log=load('wlog',[]),run=null,beep=()=>{try{ac();const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;g.gain.value=0.15;o.connect(g).connect(out||ctx.destination);o.start();o.stop(ctx.currentTime+0.15)}catch(e){}};
 function startRoutine(i){if(run)clearInterval(run.t);const r=allR()[i],seq=[];r.s.forEach(([k,s],j)=>{seq.push({k,s});if(j<r.s.length-1)seq.push({k:'rest',s:15})});
@@ -1097,14 +1098,14 @@ function startRoutine(i){if(run)clearInterval(run.t);const r=allR()[i],seq=[];r.
 function drawStep(){const s=run.seq[run.i],moves=run.r.s.length,mv=run.seq.slice(0,run.i+1).filter(x=>x.k!=='rest').length;
   $('#pRoutine').textContent=run.r.n;$('#pStep').textContent='Move '+mv+' of '+moves;
   figs.p=s.k==='rest'?run.seq[run.i+1].k:s.k;
-  if(s.k==='rest'){const nx=ex[run.seq[run.i+1].k];$('#pName').textContent='Rest';$('#pCue').textContent='Next: '+nx.n;$('#pHow').innerHTML=nx.h.map(x=>`<li>${esc(x)}</li>`).join('');$('#pVid').href=vidUrl(nx.n)}
-  else{const e=ex[s.k];$('#pName').textContent=e.n;$('#pCue').textContent=e.cue;$('#pHow').innerHTML=e.h.map(x=>`<li>${esc(x)}</li>`).join('');$('#pVid').href=vidUrl(e.n)}
+  if(s.k==='rest'){const nx=ex[run.seq[run.i+1].k];$('#pName').textContent='Rest';$('#pCue').textContent='Next: '+nx.n;$('#pTgt').innerHTML=tgList(run.seq[run.i+1].k);$('#pHow').innerHTML=nx.h.map(x=>`<li>${esc(x)}</li>`).join('');$('#pVid').href=vidUrl(nx.n)}
+  else{const e=ex[s.k];$('#pName').textContent=e.n;$('#pCue').textContent=e.cue;$('#pTgt').innerHTML=tgList(s.k);$('#pHow').innerHTML=e.h.map(x=>`<li>${esc(x)}</li>`).join('');$('#pVid').href=vidUrl(e.n)}
   drawTime()}
 function drawTime(){const s=run.seq[run.i];$('#pTime').textContent=Math.floor(run.left/60)+':'+String(run.left%60).padStart(2,'0');$('#pBar').style.width=(1-run.left/s.s)*100+'%'}
 function tickW(){if(!run||run.paused)return;run.left--;if(run.left<=3&&run.left>0)beep();if(run.left<=0)nextW();else drawTime()}
 function nextW(){run.i++;if(run.i>=run.seq.length)return finishW(true);run.left=run.seq[run.i].s;beep();drawStep()}
 function finishW(done){clearInterval(run.t);const mins=Math.max(1,Math.round((Date.now()-run.start)/60000));if(done||mins>=2){log.unshift({d:today,ts:Date.now(),type:run.r.n,min:mins});save('wlog',log);bumpStreak()}
-  $('#pName').textContent=done?'Workout complete':'Workout ended';$('#pCue').textContent=done?'Logged '+mins+' min. Nice work.':'';$('#pTime').textContent='';run=null;setTimeout(()=>{if(!run)$('#player').hidden=true},3000);drawFit();drawStats()}
+  $('#pName').textContent=done?'Workout complete':'Workout ended';$('#pTgt').innerHTML='';$('#pCue').textContent=done?'Logged '+mins+' min. Nice work.':'';$('#pTime').textContent='';run=null;setTimeout(()=>{if(!run)$('#player').hidden=true},3000);drawFit();drawStats()}
 $('#routines').addEventListener('click',e=>{const b=e.target.closest('button');if(b)startRoutine(+b.dataset.i)});
 $('#pPause').addEventListener('click',()=>{if(!run)return;run.paused=!run.paused;$('#pPause').textContent=run.paused?'Resume':'Pause'});
 $('#pSkip').addEventListener('click',()=>{if(run)nextW()});
@@ -1242,11 +1243,53 @@ const pose={
  hs:[{P:[60,145],N:[65,100],H:[68,82],K1:[100,145],F1:[140,145],K2:[100,145],F2:[140,145],E1:[80,118],W1:[100,128],E2:[80,118],W2:[100,128]},{P:[60,145],N:[95,118],H:[108,108],K1:[100,145],F1:[140,145],K2:[100,145],F2:[140,145],E1:[118,130],W1:[140,140],E2:[118,130],W2:[140,140]},4],
  cp:[{P:[70,138],N:[110,135],H:[125,140],K1:[95,150],F1:[60,150],K2:[95,150],F2:[60,150],E1:[140,145],W1:[162,148],E2:[140,145],W2:[162,148]},{P:[66,132],N:[108,131],H:[124,138],K1:[95,150],F1:[60,150],K2:[95,150],F2:[60,150],E1:[140,144],W1:[162,148],E2:[140,144],W2:[162,148]},4]};
 const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+/* Anatomy-style demo: shaded grey body on a white stage, worked muscles in red. */
+const MU={ch:'Chest',sh:'Shoulders',bi:'Biceps',tr:'Triceps',fa:'Forearms',ab:'Abs',ob:'Obliques',qd:'Quadriceps',hm:'Hamstrings',gl:'Glutes',cf:'Calves',lt:'Lats',lb:'Lower back',tp:'Traps',hf:'Hip flexors'};
+const MRA={hf:'qd'};
+const TG={jj:[['cf','sh'],['qd','gl']],sq:[['qd','gl'],['hm','cf','lb']],pu:[['ch','tr'],['sh','ab']],lu:[['qd','gl'],['hm','cf']],pl:[['ab'],['ob','sh','lb']],mc:[['ab','sh'],['qd','ob','ch']],gb:[['gl'],['hm','lb']],bc:[['ab','ob'],['qd']],bu:[['qd','ch'],['sh','ab','gl','tr']],hk:[['qd','ab'],['cf','gl']],dp:[['tr'],['ch','sh']],sp:[['lb','gl'],['hm','sh','tp']],cc:[['lb','ab'],['lt']],hf:[['hf'],['gl','ab']],hs:[['hm'],['lb','cf']],cp:[['lb','lt'],['gl','sh']]};
+const FRONT={jj:1};
+function tgSets(k){const T=TG[k]||[[],[]],m=a=>new Set(a.map(x=>MRA[x]||x));return [m(T[0]),m(T[1])]}
+function figDefs(id){const rg=(n,a,b,c)=>`<radialGradient id="${id+n}" cx=".34" cy=".3" r=".8"><stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
+  return `<defs>${rg('k','#fbfbfb','#cfcfcf','#8c8c8c')}${rg('f','#dedede','#adadad','#6e6e6e')}${rg('r','#ffb39c','#ec4a32','#a3170b')}${rg('s','#ffd9cc','#f59a84','#cf6a55')}<radialGradient id="${id}sh"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>`}
+function cap(a,b,r1,r2){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,f=v=>v.toFixed(1);
+  return `M${f(a[0]+nx*r1)} ${f(a[1]+ny*r1)}L${f(b[0]+nx*r2)} ${f(b[1]+ny*r2)}A${r2} ${r2} 0 0 0 ${f(b[0]-nx*r2)} ${f(b[1]-ny*r2)}L${f(a[0]-nx*r1)} ${f(a[1]-ny*r1)}A${r1} ${r1} 0 0 0 ${f(a[0]+nx*r1)} ${f(a[1]+ny*r1)}Z`}
 function drawFig(svg,k,now){const P=pose[k];if(!P)return;const per=P[2]*1000,t=(1-Math.cos(now/per*Math.PI))/2,A=P[0],B=P[1],J={};
   for(const n of Object.keys(S))J[n]=lerp(A[n],B[n],t);
   const ca=A.C||lerp(A.N,A.P,.5),cb=B.C||lerp(B.N,B.P,.5),C=lerp(ca,cb,t);
-  const L=(a,b)=>`<line x1="${J[a][0].toFixed(1)}" y1="${J[a][1].toFixed(1)}" x2="${J[b][0].toFixed(1)}" y2="${J[b][1].toFixed(1)}"/>`;
-  svg.innerHTML=`<line class="fl" x1="5" y1="153" x2="195" y2="153"/><path d="M${J.N[0]} ${J.N[1]} Q${C[0]} ${C[1]} ${J.P[0]} ${J.P[1]}"/>`+L('P','K2')+L('K2','F2')+L('N','E2')+L('E2','W2')+L('P','K1')+L('K1','F1')+L('N','E1')+L('E1','W1')+`<circle cx="${J.H[0].toFixed(1)}" cy="${J.H[1].toFixed(1)}" r="11"/>`}
+  const id=svg.id,[pri,sec]=tgSets(k),lvl=g=>g.some(m=>pri.has(m))?2:g.some(m=>sec.has(m))?1:0;
+  const fill=(l,far)=>`url(#${id}${l===2?'r':l===1?'s':far?'f':'k'})`;
+  const stroke='stroke="#7d7d7d" stroke-width=".6"';
+  const seg=(a,b,r1,r2,far,mus)=>{let o=`<path d="${cap(a,b,r1,r2)}" fill="${fill(0,far)}" ${stroke}/>`;
+    for(const m of mus||[]){const ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI,L=Math.hypot(b[0]-a[0],b[1]-a[1]),c=lerp(a,b,m[0]),w=(r1+(r2-r1)*m[0])*m[2];
+      o+=m[3]?`<ellipse cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" rx="${(L*m[1]/2).toFixed(1)}" ry="${w.toFixed(1)}" transform="rotate(${ang.toFixed(1)} ${c[0].toFixed(1)} ${c[1].toFixed(1)})" fill="${fill(m[3])}" opacity="${m[3]===2?.95:.85}"/>`
+      :`<ellipse cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" rx="${(L*m[1]/2).toFixed(1)}" ry="${w.toFixed(1)}" transform="rotate(${ang.toFixed(1)} ${c[0].toFixed(1)} ${c[1].toFixed(1)})" fill="none" stroke="#000" stroke-opacity=".13" stroke-width=".7"/>`}
+    return o};
+  const dot=(p,r,l,far)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r}" fill="${fill(l,far)}" ${stroke}/>`;
+  const fr=FRONT[k],M=[.25*J.N[0]+.5*C[0]+.25*J.P[0],.25*J.N[1]+.5*C[1]+.25*J.P[1]];
+  const sh0=lerp(J.N,J.P,.1),S1=fr?[sh0[0]-11,sh0[1]]:sh0,S2=fr?[sh0[0]+11,sh0[1]]:sh0,H1=fr?[J.P[0]-6,J.P[1]]:J.P,H2=fr?[J.P[0]+6,J.P[1]]:J.P;
+  const foot=(K,F,far)=>{const d=fr?(F===J.F1?-1:1)*2:4;return `<ellipse cx="${(F[0]+d).toFixed(1)}" cy="${(F[1]+.5).toFixed(1)}" rx="${fr?3.5:5.5}" ry="2.8" fill="${fill(0,far)}" ${stroke}/>`};
+  const lS=lvl(['sh']),lA=lvl(['bi','tr']),lF=lvl(['fa']),lT=lvl(['qd','hm']),lC=lvl(['cf']),lG=lvl(['gl']),lU=lvl(['ch','lt','tp']),lL=lvl(['ab','ob','lb']);
+  const arm=(Sx,E,W,far)=>seg(Sx,E,6.2,4.6,far,[[.5,.78,.95,lA]])+seg(E,W,4.6,3.2,far,[[.35,.6,.95,lF]])+dot(W,3.3,0,far)+dot(Sx,7.2,lS,far);
+  const leg=(Hx,K,F,far)=>seg(Hx,K,9,6,far,[[.5,.82,.92,lT]])+seg(K,F,6,3.6,far,[[.33,.6,.98,lC]])+foot(K,F,far);
+  const fx=fr?J.P[0]:(J.F1[0]+J.F2[0]+J.P[0])/3;
+  let o=figDefs(id)+`<rect width="200" height="160" rx="12" fill="#fff"/><ellipse cx="${fx.toFixed(1)}" cy="153" rx="${fr?34:58}" ry="5" fill="url(#${id}sh)"/>`;
+  o+=arm(S2,J.E2,J.W2,1)+leg(H2,J.K2,J.F2,1);
+  o+=seg(J.N,J.H,3.6,3.6,0,[])+seg(J.N,M,fr?14:12,fr?11:10.5,0,[[.5,.75,.82,lU]])+seg(M,J.P,fr?11:10.5,fr?10.5:10,0,[[.42,.8,.75,lL]]);
+  o+=lG?dot(J.P,fr?7:8,lG,0):'';
+  o+=`<circle cx="${J.H[0].toFixed(1)}" cy="${J.H[1].toFixed(1)}" r="9.5" fill="${fill(0)}" ${stroke}/>`;
+  o+=leg(H1,J.K1,J.F1,0)+arm(S1,J.E1,J.W1,0);
+  svg.innerHTML=o}
+/* Front/back muscle map. Shapes are the right half; mirrored for the left. */
+const MAPF=[['tp','M4 25Q13 27 20 32L5 33Z'],['sh','e24 38 7 8'],['ch','M0 33L19 33Q24 42 18 50Q10 53 2 50Z'],['bi','e27 56 5.5 11 -8'],['fa','e30.5 79 4.6 12 -10'],['','e33 95 3.4 5'],['ab','r2 53 6.5 8'],['ab','r2 62 6.5 8'],['ab','r2 71 6.5 8'],['ab','r2 80 6.5 9'],['ob','M10 52Q17 54 18 62Q17 78 13 89L10 89Z'],['','M0 89L13 89L4 99L0 99Z'],['qd','M3 95Q13 88 18 93Q20 112 16 132Q11 136 7 132Q2 113 3 95Z'],['','e11.5 137 4 3'],['cf','M7 141Q15 140 15 150Q14 165 11.5 178L8.5 178Q5 160 7 141Z'],['','e10 182 4 2.8']];
+const MAPB=[['tp','M0 24L5 24Q15 28 21 33Q12 40 0 52Z'],['sh','e24 38 7 8'],['lt','M0 52Q16 40 21 45Q21 62 12 78L0 80Z'],['tr','e27 56 5.5 11 -8'],['fa','e30.5 79 4.6 12 -10'],['','e33 95 3.4 5'],['lb','M0 80L12 78Q14 85 13 90L0 90Z'],['gl','M0 90L14 89Q20 96 17 107Q9 111 0 107Z'],['hm','M3 109Q12 111 17 107Q19 121 15 134Q10 136 6 132Q2 121 3 109Z'],['','e11.5 137 4 3'],['cf','M6.5 140Q16 141 15.5 155Q13.5 168 11.5 178L8.5 178Q4 160 6.5 140Z'],['','e10 182 4 2.8']];
+function mapShape(s,f){if(s[0]==='e'){const[x,y,rx,ry,a]=s.slice(1).split(' ').map(Number);return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"${a?` transform="rotate(${a} ${x} ${y})"`:''} fill="${f}"/>`}
+  if(s[0]==='r'){const[x,y,w,h]=s.slice(1).split(' ').map(Number);return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.2" fill="${f}"/>`}return `<path d="${s}" fill="${f}"/>`}
+function bodyMap(k){const[pri,sec]=tgSets(k),id='bm',fc=m=>m&&pri.has(m)?`url(#${id}r)`:m&&sec.has(m)?`url(#${id}b)`:`url(#${id}k)`;
+  const half=A=>A.map(([m,s])=>mapShape(s,fc(m))).join(''),one=(A,x)=>`<g transform="translate(${x} 6)" stroke="#5c5c5c" stroke-width=".5"><ellipse cx="0" cy="12" rx="9" ry="11" fill="url(#${id}k)"/><rect x="-5" y="21" width="10" height="8" fill="url(#${id}k)"/><g>${half(A)}</g><g transform="scale(-1 1)">${half(A)}</g></g>`;
+  const rg=(n,a,b,c)=>`<radialGradient id="${id+n}" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="${a}"/><stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
+  return `<svg viewBox="0 0 230 196" class="bmap" role="img" aria-label="Target muscles, front and back"><defs>${rg('k','#f2f2f2','#c4c4c4','#8a8a8a')}${rg('r','#ffb39c','#ec4a32','#a3170b')}${rg('b','#b9c8ff','#6f86f0','#3f52b8')}</defs>${one(MAPF,62)}${one(MAPB,168)}<text x="62" y="194" text-anchor="middle">Front</text><text x="168" y="194" text-anchor="middle">Back</text></svg>`}
+function tgList(k){const T=TG[k]||[[],[]],n=a=>a.map(m=>MU[m]).join(', ');
+  return `<p class="tg"><i style="background:#ec4a32"></i><b>Primary</b> ${n(T[0])}</p>`+(T[1].length?`<p class="tg"><i style="background:#6f86f0"></i><b>Secondary</b> ${n(T[1])}</p>`:'')}
 function figLoop(now){if(figs.p&&!$('#player').hidden&&run&&!run.paused)drawFig($('#pFig'),figs.p,now);if(figs.d&&!$('#demo').hidden)drawFig($('#dFig'),figs.d,now);requestAnimationFrame(figLoop)}
 if(window.requestAnimationFrame)requestAnimationFrame(figLoop);
 
