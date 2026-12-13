@@ -487,7 +487,7 @@ nav button[data-badge]:not([data-badge=''])::after{content:attr(data-badge);posi
     <div class="card" id="player" hidden>
       <div class="stat"><span id="pRoutine"></span><span id="pStep"></span></div>
       <p class="big" id="pName" style="margin-bottom:0"></p>
-      <svg class="fig" id="pFig" viewBox="0 0 200 160" role="img" aria-label="Exercise demo"></svg>
+      <video class="fig hide" id="pVid" muted loop playsinline preload="auto" aria-label="Exercise demo video"></video><svg class="fig" id="pFig" viewBox="0 0 200 160" role="img" aria-label="Exercise demo"></svg>
       <div class="timer" id="pTime">0:30</div>
       <p class="note" id="pCue" style="text-align:center;margin:0 0 6px"></p>
       <div id="pTgt" style="text-align:center;margin:0 0 6px"></div>
@@ -533,7 +533,7 @@ nav button[data-badge]:not([data-badge=''])::after{content:attr(data-badge);posi
       <h2>Exercise tutorials</h2>
       <div id="demo" hidden style="border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;background:var(--fld)">
         <div class="stat"><span id="dName"></span><button class="x" id="dClose">Close</button></div>
-        <svg class="fig" id="dFig" viewBox="0 0 200 160" role="img" aria-label="Exercise demo"></svg>
+        <video class="fig hide" id="dVid" muted loop playsinline preload="auto" aria-label="Exercise demo video"></video><svg class="fig" id="dFig" viewBox="0 0 200 160" role="img" aria-label="Exercise demo"></svg>
         <div class="tgw"><h3>Target muscles</h3><div id="dMap"></div><div id="dTgt"></div></div>
         <ol class="steps" id="dHow"></ol>
       </div>
@@ -1090,14 +1090,14 @@ let myR=load('myR',[]);const allR=()=>routines.concat(myR);
 function drawRoutines(){$('#routines').innerHTML=allR().map((r,i)=>`<button data-i="${i}"><b>${esc(r.n)}</b><small>${esc(r.d)} · ${r.s.length} moves${i>=routines.length?' · yours':''}</small></button>`).join('')}
 drawRoutines();
 $('#exlist').innerHTML=Object.entries(ex).map(([k,e])=>`<li><span class="t"><b>${esc(e.n)}</b><br><span class="note" style="margin:0">${esc(e.cue)}</span></span><button class="x dm" data-k="${k}">Demo</button><a class="btn" href="${vidUrl(e.n)}" target="_blank" rel="noopener">Video</a></li>`).join('');
-$('#exlist').addEventListener('click',e=>{const b=e.target.closest('button.dm');if(!b)return;const k=b.dataset.k;figs.d=k;$('#demo').hidden=false;$('#dName').textContent=ex[k].n;$('#dMap').innerHTML=bodyMap(k);$('#dTgt').innerHTML=tgList(k);$('#dHow').innerHTML=ex[k].h.map(x=>`<li>${esc(x)}</li>`).join('');try{$('#demo').scrollIntoView({behavior:'smooth',block:'center'})}catch(_){}});
+$('#exlist').addEventListener('click',e=>{const b=e.target.closest('button.dm');if(!b)return;const k=b.dataset.k;figs.d=k;$('#demo').hidden=false;setVid($('#dVid'),$('#dFig'),k);$('#dName').textContent=ex[k].n;$('#dMap').innerHTML=bodyMap(k);$('#dTgt').innerHTML=tgList(k);$('#dHow').innerHTML=ex[k].h.map(x=>`<li>${esc(x)}</li>`).join('');try{$('#demo').scrollIntoView({behavior:'smooth',block:'center'})}catch(_){}});
 $('#dClose').addEventListener('click',()=>{$('#demo').hidden=true;figs.d=null});
 let log=load('wlog',[]),run=null,beep=()=>{try{ac();const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;g.gain.value=0.15;o.connect(g).connect(out||ctx.destination);o.start();o.stop(ctx.currentTime+0.15)}catch(e){}};
 function startRoutine(i){if(run)clearInterval(run.t);const r=allR()[i],seq=[];r.s.forEach(([k,s],j)=>{seq.push({k,s});if(j<r.s.length-1)seq.push({k:'rest',s:15})});
   run={r,seq,i:0,left:seq[0].s,paused:false,start:Date.now()};$('#player').hidden=false;try{$('#player').scrollIntoView({behavior:'smooth'})}catch(e){}drawStep();clearInterval(run.t);run.t=setInterval(tickW,1000)}
 function drawStep(){const s=run.seq[run.i],moves=run.r.s.length,mv=run.seq.slice(0,run.i+1).filter(x=>x.k!=='rest').length;
   $('#pRoutine').textContent=run.r.n;$('#pStep').textContent='Move '+mv+' of '+moves;
-  figs.p=s.k==='rest'?run.seq[run.i+1].k:s.k;
+  figs.p=s.k==='rest'?run.seq[run.i+1].k:s.k;setVid($('#pVid'),$('#pFig'),figs.p);
   if(s.k==='rest'){const nx=ex[run.seq[run.i+1].k];$('#pName').textContent='Rest';$('#pCue').textContent='Next: '+nx.n;$('#pTgt').innerHTML=tgList(run.seq[run.i+1].k);$('#pHow').innerHTML=nx.h.map(x=>`<li>${esc(x)}</li>`).join('');$('#pVid').href=vidUrl(nx.n)}
   else{const e=ex[s.k];$('#pName').textContent=e.n;$('#pCue').textContent=e.cue;$('#pTgt').innerHTML=tgList(s.k);$('#pHow').innerHTML=e.h.map(x=>`<li>${esc(x)}</li>`).join('');$('#pVid').href=vidUrl(e.n)}
   drawTime()}
@@ -1290,7 +1290,15 @@ function bodyMap(k){const[pri,sec]=tgSets(k),id='bm',fc=m=>m&&pri.has(m)?`url(#$
   return `<svg viewBox="0 0 230 196" class="bmap" role="img" aria-label="Target muscles, front and back"><defs>${rg('k','#f2f2f2','#c4c4c4','#8a8a8a')}${rg('r','#ffb39c','#ec4a32','#a3170b')}${rg('b','#b9c8ff','#6f86f0','#3f52b8')}</defs>${one(MAPF,62)}${one(MAPB,168)}<text x="62" y="194" text-anchor="middle">Front</text><text x="168" y="194" text-anchor="middle">Back</text></svg>`}
 function tgList(k){const T=TG[k]||[[],[]],n=a=>a.map(m=>MU[m]).join(', ');
   return `<p class="tg"><i style="background:#ec4a32"></i><b>Primary</b> ${n(T[0])}</p>`+(T[1].length?`<p class="tg"><i style="background:#6f86f0"></i><b>Secondary</b> ${n(T[1])}</p>`:'')}
-function figLoop(now){if(figs.p&&!$('#player').hidden&&run&&!run.paused)drawFig($('#pFig'),figs.p,now);if(figs.d&&!$('#demo').hidden)drawFig($('#dFig'),figs.d,now);requestAnimationFrame(figLoop)}
+const VID_OK=!/claude/.test(location.host);
+function setVid(v,svg,k){if(!k)return;if(!VID_OK){v.classList.add('hide');svg.classList.remove('hide');return}
+  if(v.dataset.k!==k){v.dataset.k=k;v.poster='demo/'+k+'.jpg';v.src='demo/'+k+(v.canPlayType('video/mp4; codecs="avc1.4D401E"')?'.mp4':'.webm');v.onerror=()=>{v.classList.add('hide');svg.classList.remove('hide');v.dataset.k='x'}}
+  if(v.dataset.k!=='x'){v.classList.remove('hide');svg.classList.add('hide');v.play().catch(()=>{})}}
+const vidOn=v=>!v.classList.contains('hide');
+function figLoop(now){const pv=$('#pVid'),dv=$('#dVid'),pOn=figs.p&&!$('#player').hidden&&run&&!run.paused;
+  if(vidOn(pv)){if(pOn&&pv.paused)pv.play().catch(()=>{});else if(!pOn&&!pv.paused)pv.pause()}else if(pOn)drawFig($('#pFig'),figs.p,now);
+  if(vidOn(dv)){if(!figs.d||$('#demo').hidden){if(!dv.paused)dv.pause()}}else if(figs.d&&!$('#demo').hidden)drawFig($('#dFig'),figs.d,now);
+  requestAnimationFrame(figLoop)}
 if(window.requestAnimationFrame)requestAnimationFrame(figLoop);
 
 /* ================= BREATHING ================= */
